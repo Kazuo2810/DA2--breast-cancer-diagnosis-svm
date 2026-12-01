@@ -101,9 +101,9 @@ async function loadAnalytics(){
  const [ds,mi]=await Promise.all([api('/api/analytics/dataset'),api('/api/models')]);metadata=mi;fillModelSelectors();const selected=$('analytics-model').value;const ev=await api('/api/analytics/evaluation?model_key='+encodeURIComponent(selected));
  const sx=$('slice-x'),sy=$('slice-y');if(!sx.options.length){mi.feature_names.forEach(n=>{sx.add(new Option(n,n));sy.add(new Option(n,n))});sy.selectedIndex=1}
 
- const selectedMeta=mi.models.find(x=>x.model_key===selected);$('model-metrics-caption').textContent=(selectedMeta?.model_name||selected)+' · Tham số tốt nhất: '+JSON.stringify(selectedMeta?.best_params||{});renderModelComparison(mi.models,selected);const m=ev.metrics||{}, cards=[['Accuracy',m.accuracy],['Sensitivity ác tính',m.sensitivity_malignant],['Specificity lành tính',m.specificity_benign],['ROC-AUC',m.roc_auc_malignant],['Precision ác tính',m.precision_malignant],['F1 ác tính',m.f1_malignant]];
+ const selectedMeta=mi.models.find(x=>x.model_key===selected);$('model-metrics-caption').textContent=(selectedMeta?.model_name||selected)+' · Tham số tốt nhất: '+JSON.stringify(selectedMeta?.best_params||{});renderModelComparison(mi.models,selected);const m=ev.metrics||{}, cards=[['Accuracy',m.accuracy],['Recall lớp ác tính',m.sensitivity_malignant],['Specificity lành tính',m.specificity_benign],['ROC-AUC',m.roc_auc_malignant],['Precision ác tính',m.precision_malignant],['F1 ác tính',m.f1_malignant]];
  $('metric-cards').replaceChildren();
- cards.forEach(([name,val])=>{const box=document.createElement('div');box.className='stat';const n=document.createElement('div');n.textContent=name;const v=document.createElement('strong');v.textContent=Number.isFinite(Number(val))?(Number(val)*100).toFixed(2)+'%':'—';box.append(n,v);$('metric-cards').append(box)});
+ cards.forEach(([name,val])=>{const box=document.createElement('div');box.className='stat';const n=document.createElement('div');n.textContent=name;const v=document.createElement('strong');v.textContent=formatModelMetric(val);box.append(n,v);$('metric-cards').append(box)});
  const cm=ev.confusion_matrix||[];const labels=['Ác tính','Lành tính'];let html='<table><thead><tr><th>Thực tế / Dự đoán</th><th>Ác tính</th><th>Lành tính</th></tr></thead><tbody>';
  cm.forEach((row,i)=>{html+='<tr><th>'+labels[i]+'</th><td>'+row[0]+'</td><td>'+row[1]+'</td></tr>'});$('confusion-view').innerHTML=html+'</tbody></table>';
  $('dataset-summary').innerHTML='<div class="stat">Số mẫu<strong>'+ds.samples+'</strong></div><div class="stat">Số đặc trưng<strong>'+ds.features+'</strong></div><div class="stat">Mẫu ác tính<strong>'+ds.class_counts.malignant+'</strong></div><div class="stat">Mẫu lành tính<strong>'+ds.class_counts.benign+'</strong></div>';
@@ -111,7 +111,26 @@ async function loadAnalytics(){
  (ds.statistics||[]).forEach(r=>{const tr=document.createElement('tr');[r.feature,r.mean,r.std,r.min,r['50%'],r.max].forEach(v=>{const td=document.createElement('td');td.textContent=typeof v==='number'?v.toFixed(4):v;tr.append(td)});body.append(tr)});
  $('model-info').textContent=(selectedMeta?.model_name||mi.model_name)+' · Phiên bản '+(selectedMeta?.model_version||mi.model_version)+' · '+mi.dataset+' · '+mi.feature_count+' đặc trưng. '+mi.warning;
 }
-function renderModelComparison(models,selected){const root=$('model-comparison');if(!root)return;const rows=models.map(m=>{const x=m.metrics||{};return '<tr class="'+(m.model_key===selected?'selected':'')+'"><td><strong>'+m.model_name+'</strong><br><small>'+m.kernel+'</small></td><td>'+((x.accuracy||0)*100).toFixed(2)+'%</td><td>'+((x.sensitivity_malignant||0)*100).toFixed(2)+'%</td><td>'+((x.specificity_benign||0)*100).toFixed(2)+'%</td><td>'+((x.roc_auc_malignant||0)*100).toFixed(2)+'%</td><td>'+((x.cv_recall_macro||0)*100).toFixed(2)+'%</td></tr>'}).join('');root.innerHTML='<table><thead><tr><th>Mô hình</th><th>Accuracy</th><th>Sensitivity ác tính</th><th>Specificity lành tính</th><th>ROC-AUC</th><th>CV Recall Macro</th></tr></thead><tbody>'+rows+'</tbody></table>'}
+function renderModelComparison(models, selected) {
+ const root = $('model-comparison');
+ if (!root) return;
+ const rows = models.map(model => {
+  const metrics = model.metrics || {};
+  return '<tr class="' + (model.model_key === selected ? 'selected' : '') + '">' +
+   '<td><strong>' + model.model_name + '</strong><br><small>' + model.kernel +
+   ' · Phiên bản ' + model.model_version + '</small></td>' +
+   [metrics.accuracy, metrics.sensitivity_malignant, metrics.specificity_benign,
+    metrics.roc_auc_malignant, metrics.cv_recall_macro]
+    .map(value => '<td>' + formatModelMetric(value) + '</td>').join('') + '</tr>';
+ }).join('');
+ root.innerHTML = '<table><thead><tr><th>Mô hình</th><th>Accuracy</th>' +
+  '<th>Recall lớp ác tính</th><th>Specificity lành tính</th><th>ROC-AUC</th>' +
+  '<th>CV Recall Macro</th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+function formatModelMetric(value) {
+ return Number.isFinite(value) ? (value * 100).toFixed(2) + '%' : '—';
+}
 $('analytics-model').onchange=()=>loadAnalytics().then(drawDecisionSlice).catch(e=>notify(e.message));
 $('reload-analytics').onclick=()=>loadAnalytics().catch(e=>notify(e.message));
 $('draw-slice').onclick=drawDecisionSlice;
