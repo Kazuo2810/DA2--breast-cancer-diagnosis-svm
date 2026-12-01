@@ -1,0 +1,111 @@
+{
+  "model_key": "SVM_POLY",
+  "model_name": "SVM Polynomial",
+  "kernel": "poly",
+  "model_version": "50cf0c522376",
+  "sklearn_version": "1.8.0",
+  "python_version": "3.12.16",
+  "created_at": "2026-12-01T20:01:30.473226+00:00",
+  "dataset": "sklearn.datasets.load_breast_cancer (WDBC)",
+  "feature_names": [
+    "mean radius",
+    "mean texture",
+    "mean perimeter",
+    "mean area",
+    "mean smoothness",
+    "mean compactness",
+    "mean concavity",
+    "mean concave points",
+    "mean symmetry",
+    "mean fractal dimension",
+    "radius error",
+    "texture error",
+    "perimeter error",
+    "area error",
+    "smoothness error",
+    "compactness error",
+    "concavity error",
+    "concave points error",
+    "symmetry error",
+    "fractal dimension error",
+    "worst radius",
+    "worst texture",
+    "worst perimeter",
+    "worst area",
+    "worst smoothness",
+    "worst compactness",
+    "worst concavity",
+    "worst concave points",
+    "worst symmetry",
+    "worst fractal dimension"
+  ],
+  "class_mapping": {
+    "0": "malignant",
+    "1": "benign"
+  },
+  "train_size": 455,
+  "test_size": 114,
+  "selection_metric": "recall_macro",
+  "cv_folds": 5,
+  "best_params": {
+    "svc__C": 1,
+    "svc__coef0": 1,
+    "svc__degree": 4,
+    "svc__gamma": "scale"
+  },
+  "metrics": {
+    "accuracy": 0.956140350877193,
+    "sensitivity_malignant": 0.9523809523809523,
+    "specificity_benign": 0.9583333333333334,
+    "precision_malignant": 0.9302325581395349,
+    "f1_malignant": 0.9411764705882353,
+    "roc_auc_malignant": 0.9950396825396826,
+    "average_precision_malignant": 0.9926640819497964,
+    "false_negative_malignant": 2,
+    "confusion_matrix_labels_0_1": [
+      [
+        40,
+        2
+      ],
+      [
+        3,
+        69
+      ]
+    ],
+    "train_recall_macro": 0.9882352941176471,
+    "cv_recall_macro": 0.9753353973168215,
+    "test_recall_macro": 0.9553571428571428,
+    "classification_report": {
+      "malignant": {
+        "precision": 0.9302325581395349,
+        "recall": 0.9523809523809523,
+        "f1-score": 0.9411764705882353,
+        "support": 42.0
+      },
+      "benign": {
+        "precision": 0.971830985915493,
+        "recall": 0.9583333333333334,
+        "f1-score": 0.965034965034965,
+        "support": 72.0
+      },
+      "accuracy": 0.956140350877193,
+      "macro avg": {
+        "precision": 0.9510317720275139,
+        "recall": 0.9553571428571428,
+        "f1-score": 0.9531057178116001,
+        "support": 114.0
+      },
+      "weighted avg": {
+        "precision": 0.9565052493664558,
+        "recall": 0.956140350877193,
+        "f1-score": 0.9562449933966962,
+        "support": 114.0
+      }
+    }
+  },
+  "evaluation_artifact": "artifacts/models/SVM_POLY/evaluation.joblib",
+  "deployment_artifact": "artifacts/models/SVM_POLY/deployment.joblib",
+  "evaluation_sha256": "58350dcb6934329701266cf6875223b2fcf50cfd81e67eebd5ae8497b7b1a7a2",
+  "deployment_sha256": "50cf0c522376780547236fb614d0d10ef87688f6738e3a94fc8d3aadda86f129",
+  "warning": "Chỉ phục vụ học tập; kết quả không phải chẩn đoán y tế và không thay thế bác sĩ."
+}
