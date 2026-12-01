@@ -1,7 +1,7 @@
 """Healthcare/WDBC app: Shared IdP, isolated healthcare schema, role-based patient access."""
 from contextlib import asynccontextmanager
 from pathlib import Path
-import hashlib, json, subprocess, sys
+import hashlib, json
 import joblib
 import sklearn
 from fastapi import FastAPI
@@ -25,8 +25,8 @@ async def lifespan(app: FastAPI):
         for key in ("SVM_LINEAR", "SVM_RBF", "SVM_POLY", "SVM_SIGMOID")
     ]
     if len(current_meta.get("models", {})) != 4 or not all(path.is_file() for path in required):
-        subprocess.run([sys.executable, str(ROOT / "scripts/train.py")], cwd=ROOT, check=True)
-    meta = json.loads(metadata_path.read_text(encoding="utf-8"))
+        raise RuntimeError("Thiếu artifact WDBC. Chạy workflow Train model artifacts trước khi triển khai.")
+    meta = current_meta
     if meta["sklearn_version"] != sklearn.__version__:
         raise RuntimeError("Phiên bản scikit-learn khác môi trường tạo artifact.")
     loaded, metadata_by_key = {}, {}

@@ -3,8 +3,7 @@ services:
     name: healthcare-wdbc-app
     runtime: python
     plan: free
-    rootDir: DA2/DA2_Healthcare
-    buildCommand: pip install -r requirements.txt && python scripts/train.py
+    buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeploy: true
@@ -14,7 +13,7 @@ services:
       - key: DB_SCHEMA
         value: healthcare
       - key: AUTH_SERVICE_URL
-        value: https://iris-auth-service.onrender.com
+        value: https://shared-auth-1cvp.onrender.com
       - key: IDP_ISSUER
         sync: false
       - key: OAUTH_CLIENT_ID
