@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from fastapi import Depends, HTTPException, Request
 import jwt
 from sqlalchemy import select
-from .database import engine, app_users, staff_profiles, patient_profiles, staff_patient_assignments
+from .database import engine, app_users, staff_profiles, patient_profiles, staff_patient_assignments\nfrom .idp import idp_introspect
 
 JWT_SECRET = os.getenv("JWT_SECRET", "")
 JWT_ALGORITHM = "HS256"
@@ -40,6 +40,14 @@ def current_user(request: Request) -> dict:
             or not all(isinstance(scope, str) for scope in scopes)
             or OAUTH_REQUIRED_SCOPE not in scopes):
         raise HTTPException(403, "Token không có quyền truy cập Healthcare.")
+
+    # Xác minh session với IdP trên mọi request để logout/thu hồi tập trung có hiệu lực ngay.
+    session = idp_introspect(token)
+    if not session.get("active") or session.get("sub") != str(claims["sub"]):
+        raise HTTPException(401, "Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.")
+    scopes = session.get("scope", scopes)
+    if OAUTH_REQUIRED_SCOPE not in scopes:
+        raise HTTPException(403, "Phiên đăng nhập không có quyền truy cập Healthcare.")
 
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         csrf_cookie = request.cookies.get(CSRF_COOKIE, "")
