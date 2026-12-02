@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from fastapi import Depends, HTTPException, Request
 import jwt
 from sqlalchemy import select
-from .database import engine, app_users, staff_profiles, patient_profiles, staff_patient_assignments\nfrom .idp import idp_introspect
+from .database import engine, app_users, staff_profiles, patient_profiles, staff_patient_assignments
+from .idp import idp_introspect
 
 JWT_SECRET = os.getenv("JWT_SECRET", "")
 JWT_ALGORITHM = "HS256"
