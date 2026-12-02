@@ -36,7 +36,9 @@ def current_user(request: Request) -> dict:
     scopes = claims.get("scope", [])
     if isinstance(scopes, str):
         scopes = scopes.split()
-    if claims.get("client_id") != OAUTH_CLIENT_ID or OAUTH_REQUIRED_SCOPE not in scopes:
+    if (claims.get("client_id") != OAUTH_CLIENT_ID or not isinstance(scopes, list)
+            or not all(isinstance(scope, str) for scope in scopes)
+            or OAUTH_REQUIRED_SCOPE not in scopes):
         raise HTTPException(403, "Token không có quyền truy cập Healthcare.")
 
     if request.method not in ("GET", "HEAD", "OPTIONS"):

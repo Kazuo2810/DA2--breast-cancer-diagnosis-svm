@@ -1,5 +1,6 @@
 """Forward inference to the configured WDBC service."""
 import os
+import math
 
 import httpx
 from fastapi import HTTPException
@@ -14,13 +15,29 @@ def request_model(path, payload):
 
     try:
         response = httpx.post(url + path, json=payload, timeout=70)
+    except httpx.TimeoutException as exc:
+        raise HTTPException(504, "API mô hình WDBC phản hồi quá thời gian.") from exc
     except httpx.RequestError as exc:
         raise HTTPException(503, "API mô hình WDBC chưa phản hồi.") from exc
     if response.status_code == 422:
-        raise HTTPException(422, response.json().get("detail"))
+        raise HTTPException(422, "API mô hình WDBC từ chối dữ liệu đầu vào.")
     if not response.is_success:
         raise HTTPException(502, "API mô hình WDBC không xử lý được yêu cầu.")
-    return response.json()
+    try:
+        result = response.json()
+        required = {"model_key", "model_name", "model_version", "warning", "predicted_class",
+                    "predicted_label", "probability_malignant", "probability_benign"}
+        if not isinstance(result, dict) or not required.issubset(result):
+            raise ValueError("Incomplete prediction")
+        probabilities = [result["probability_malignant"], result["probability_benign"]]
+        if (result["model_key"] != payload.get("model_key") or result["predicted_class"] not in (0, 1)
+                or not all(isinstance(p, (int, float)) and not isinstance(p, bool)
+                           and math.isfinite(p) and 0 <= p <= 1 for p in probabilities)
+                or not math.isclose(sum(probabilities), 1, abs_tol=1e-5)):
+            raise ValueError("Invalid prediction")
+        return result
+    except (ValueError, TypeError):
+        raise HTTPException(502, "API mô hình WDBC trả về kết quả không hợp lệ.") from None
 
 
 def predict(payload, model, metadata):
