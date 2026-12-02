@@ -102,6 +102,24 @@ prediction_history = Table(
     Column("created_at", DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)),
 )
 
+# Các bảng log theo mô hình; ID dùng chung với prediction_history để xóa đồng bộ.
+MODEL_HISTORY_TABLES = {}
+for _table_name in ("logs_svm_linear", "logs_svm_rbf", "logs_svm_poly", "logs_svm_sigmoid"):
+    MODEL_HISTORY_TABLES[_table_name] = Table(
+        _table_name, metadata,
+        Column("id", String(36), primary_key=True),
+        Column("patient_id", String(36), nullable=False),
+        Column("created_by", String(64), nullable=True),
+        Column("model_name", String(100), nullable=False),
+        Column("model_version", String(50), nullable=False),
+        Column("features", json_type, nullable=False),
+        Column("predicted_class", String(20), nullable=False),
+        Column("predicted_label", String(30), nullable=False),
+        Column("probability_malignant", Float, nullable=False),
+        Column("probability_benign", Float, nullable=False),
+        Column("created_at", DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)),
+    )
+
 audit_logs = Table(
     "audit_logs", metadata,
     Column("id", String(36), primary_key=True),
