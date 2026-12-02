@@ -1,4 +1,4 @@
-"""Forward inference to the configured WDBC service."""
+"""Forward inference to the matching independent WDBC model service."""
 import os
 import math
 
@@ -7,12 +7,24 @@ from fastapi import HTTPException
 
 from .wdbc import run_prediction
 
+MODEL_KEYS = {"SVM_LINEAR", "SVM_RBF", "SVM_POLY", "SVM_SIGMOID"}
+
 
 def request_model(path, payload):
-    url = os.getenv("WDBC_MODEL_API_URL", "").strip().rstrip("/")
+    model_key = payload.get("model_key")
+    if path == "/predict" and model_key in MODEL_KEYS:
+        suffix = model_key
+        url = os.getenv(f"WDBC_MODEL_API_URL_{suffix}", "").strip().rstrip("/")
+        token = os.getenv(f"WDBC_MODEL_API_TOKEN_{suffix}", "").strip()
+        # Backward-compatible route until all four independent services are configured.
+        if not url:
+            url = os.getenv("WDBC_MODEL_API_URL", "").strip().rstrip("/")
+            token = os.getenv("WDBC_MODEL_API_TOKEN", "").strip()
+    else:
+        url = os.getenv("WDBC_MODEL_API_URL", "").strip().rstrip("/")
+        token = os.getenv("WDBC_MODEL_API_TOKEN", "").strip()
     if not url:
         return None
-    token = os.getenv("WDBC_MODEL_API_TOKEN", "").strip()
     if not token:
         raise HTTPException(503, "Healthcare chưa cấu hình xác thực với Model API WDBC.")
 
