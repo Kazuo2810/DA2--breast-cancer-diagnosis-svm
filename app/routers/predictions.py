@@ -1,10 +1,10 @@
 import uuid
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import MetaData, Table, insert
+from sqlalchemy import insert
 from ..schemas import PredictionRequest
 from ..security import require_roles, can_access_patient
-from ..database import engine, prediction_history, SCHEMA
+from ..database import engine, prediction_history, MODEL_HISTORY_TABLES as DB_MODEL_HISTORY_TABLES
 from ..audit import record
 from ..wdbc import build_vector, run_prediction
 from ..wdbc_client import predict
@@ -13,10 +13,10 @@ router = APIRouter(tags=["Dự đoán"])
 
 # Mỗi mô hình ghi thêm một bản sao vào bảng lịch sử riêng tương ứng.
 MODEL_HISTORY_TABLES = {
-    "SVM_LINEAR": "logs_svm_linear",
-    "SVM_RBF": "logs_svm_rbf",
-    "SVM_POLY": "logs_svm_poly",
-    "SVM_SIGMOID": "logs_svm_sigmoid",
+    "SVM_LINEAR": DB_MODEL_HISTORY_TABLES["logs_svm_linear"],
+    "SVM_RBF": DB_MODEL_HISTORY_TABLES["logs_svm_rbf"],
+    "SVM_POLY": DB_MODEL_HISTORY_TABLES["logs_svm_poly"],
+    "SVM_SIGMOID": DB_MODEL_HISTORY_TABLES["logs_svm_sigmoid"],
 }
 
 
@@ -63,9 +63,7 @@ def predict_for_patient(patient_id: str, payload: PredictionRequest, user=Depend
     # nếu một thao tác thất bại, cả hai thao tác đều rollback.
     with engine.begin() as con:
         con.execute(insert(prediction_history).values(**history_values))
-        log_table = Table(
-            table_name, MetaData(), schema=SCHEMA, autoload_with=con
-        )
+        log_table = table_name
         con.execute(insert(log_table).values(**history_values))
 
     record(user["id"], "prediction_created", "patient", patient_id,
