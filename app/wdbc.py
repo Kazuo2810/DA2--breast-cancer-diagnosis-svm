@@ -85,3 +85,44 @@ def select_model(state, model_key=None):
     if key not in state.models:
         raise HTTPException(422, "Mô hình không hợp lệ. Chọn một trong 4 biến thể SVM.")
     return key, state.models[key], state.model_metadata[key]
+
+
+def load_model_for_key(state, model_key):
+    """Load exactly one WDBC artifact for an independently deployed model API."""
+    import json
+    import hashlib
+    import sklearn
+
+    if model_key not in ("SVM_LINEAR", "SVM_RBF", "SVM_POLY", "SVM_SIGMOID"):
+        raise RuntimeError(f"MODEL_KEY không hợp lệ: {model_key}")
+    metadata_path = ROOT / "artifacts/metadata.json"
+    try:
+        meta = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Không đọc được artifacts/metadata.json.") from exc
+    if meta.get("sklearn_version") != sklearn.__version__:
+        raise RuntimeError("Phiên bản scikit-learn khác môi trường tạo artifact.")
+    item = meta.get("models", {}).get(model_key)
+    if not item:
+        raise RuntimeError(f"Thiếu metadata cho {model_key}.")
+    path = ROOT / "artifacts" / "models" / model_key / "deployment.joblib"
+    if not path.is_file():
+        raise RuntimeError(f"Thiếu deployment artifact cho {model_key}.")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != item.get("deployment_sha256"):
+        raise RuntimeError(f"Artifact {model_key} không khớp checksum metadata.")
+    model = joblib.load(path)
+    if list(model.feature_names_in_) != meta["feature_names"]:
+        raise RuntimeError(f"Thứ tự/tên đặc trưng không khớp model {model_key}.")
+    if list(model.classes_) != [0, 1]:
+        raise RuntimeError(f"Ánh xạ nhãn model {model_key} không hợp lệ.")
+    state.models = {model_key: model}
+    state.model_metadata = {model_key: item}
+    state.default_model = model_key
+    state.model = model
+    state.metadata = {
+        **meta,
+        "model_name": item["model_name"],
+        "model_version": item["model_version"],
+        "metrics": item["metrics"],
+        "best_params": item["best_params"],
+    }
