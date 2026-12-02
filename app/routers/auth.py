@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select, insert, update, func
 from ..database import engine, app_users, patient_profiles
-from ..idp import idp_auth
+from ..idp import idp_auth, idp_logout_all
 from ..schemas import RegisterInput, LoginInput
 from ..security import current_user, ACCESS_COOKIE, CSRF_COOKIE
 from ..audit import record
@@ -90,11 +90,16 @@ def me(request: Request, user=Depends(current_user)):
 
 @router.post("/logout")
 @router.post("/auth/logout")
-def logout(response: Response, user=Depends(current_user)):
-    record(user["id"], "logout", "app_user", user["id"])
-    response.delete_cookie(ACCESS_COOKIE, path="/")
-    response.delete_cookie(CSRF_COOKIE, path="/")
-    return {"message": "Đã đăng xuất."}
+def logout(request: Request, response: Response, user=Depends(current_user)):
+    token = request.cookies.get(ACCESS_COOKIE, "")
+    # Thu hồi mọi phiên của tài khoản trên Shared Auth, không chỉ xóa cookie DA2.
+    try:
+        idp_logout_all(token)
+    finally:
+        response.delete_cookie(ACCESS_COOKIE, path="/")
+        response.delete_cookie(CSRF_COOKIE, path="/")
+    record(user["id"], "logout", "app_user", user["id"], {"scope": "all_idp_sessions"})
+    return {"message": "Đã đăng xuất khỏi DA2 và thu hồi các phiên đăng nhập tập trung."}
 
 
 @router.post("/admin/bootstrap")
