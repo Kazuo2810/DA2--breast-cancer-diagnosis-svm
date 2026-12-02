@@ -12,9 +12,13 @@ def request_model(path, payload):
     url = os.getenv("WDBC_MODEL_API_URL", "").strip().rstrip("/")
     if not url:
         return None
+    token = os.getenv("WDBC_MODEL_API_TOKEN", "").strip()
+    if not token:
+        raise HTTPException(503, "Healthcare chưa cấu hình xác thực với Model API WDBC.")
 
     try:
-        response = httpx.post(url + path, json=payload, timeout=70)
+        response = httpx.post(url + path, json=payload, timeout=70,
+                              headers={"X-Model-API-Key": token})
     except httpx.TimeoutException as exc:
         raise HTTPException(504, "API mô hình WDBC phản hồi quá thời gian.") from exc
     except httpx.RequestError as exc:

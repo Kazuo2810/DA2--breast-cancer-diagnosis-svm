@@ -14,6 +14,7 @@ from app import wdbc_client
 ])
 def test_gateway_rejects_upstream_failure(monkeypatch, response, error, status):
     monkeypatch.setenv('WDBC_MODEL_API_URL', 'https://model.example')
+    monkeypatch.setenv('WDBC_MODEL_API_TOKEN', 'gateway-test-token')
     def post(*args, **kwargs):
         if error: raise error
         return response
@@ -40,3 +41,11 @@ def test_batch_contract_keeps_existing_batch_feature(monkeypatch, variant):
         with pytest.raises(HTTPException) as result:
             wdbc_client.request_model('/predict/batch', payload)
         assert result.value.status_code == 502
+
+
+def test_gateway_requires_service_token(monkeypatch):
+    monkeypatch.setenv('WDBC_MODEL_API_URL', 'https://model.example')
+    monkeypatch.delenv('WDBC_MODEL_API_TOKEN', raising=False)
+    with pytest.raises(HTTPException) as result:
+        wdbc_client.request_model('/predict', {'model_key': 'SVM_RBF'})
+    assert result.value.status_code == 503
