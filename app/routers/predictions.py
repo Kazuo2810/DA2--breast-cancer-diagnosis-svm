@@ -56,7 +56,7 @@ def predict_for_patient(patient_id: str, payload: PredictionRequest, user=Depend
     }
 
     table_name = MODEL_HISTORY_TABLES.get(str(key).upper())
-    if not table_name:
+    if table_name is None:
         raise HTTPException(500, f"Chưa cấu hình bảng lịch sử cho mô hình {key}.")
 
     # Ghi bảng tổng hợp và bảng riêng trong cùng transaction:
