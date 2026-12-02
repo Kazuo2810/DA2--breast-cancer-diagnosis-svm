@@ -2,10 +2,10 @@
   "model_key": "SVM_POLY",
   "model_name": "SVM Polynomial",
   "kernel": "poly",
-  "model_version": "50cf0c522376",
+  "model_version": "36b107a1c286",
   "sklearn_version": "1.8.0",
   "python_version": "3.12.16",
-  "created_at": "2026-12-01T20:01:30.473226+00:00",
+  "created_at": "2026-12-02T10:24:44.167124+00:00",
   "dataset": "sklearn.datasets.load_breast_cancer (WDBC)",
   "feature_names": [
     "mean radius",
@@ -105,7 +105,7 @@
   },
   "evaluation_artifact": "artifacts/models/SVM_POLY/evaluation.joblib",
   "deployment_artifact": "artifacts/models/SVM_POLY/deployment.joblib",
-  "evaluation_sha256": "58350dcb6934329701266cf6875223b2fcf50cfd81e67eebd5ae8497b7b1a7a2",
-  "deployment_sha256": "50cf0c522376780547236fb614d0d10ef87688f6738e3a94fc8d3aadda86f129",
+  "evaluation_sha256": "97083b836195f45459e29327abcee19723cb8aae64edf5c122ffbfedc89525a9",
+  "deployment_sha256": "36b107a1c286879086f2f68bf160b37a5e762af63b6ee329b0e53c9d5da45459",
   "warning": "Chỉ phục vụ học tập; kết quả không phải chẩn đoán y tế và không thay thế bác sĩ."
 }

@@ -2,10 +2,10 @@
   "model_key": "SVM_SIGMOID",
   "model_name": "SVM Sigmoid",
   "kernel": "sigmoid",
-  "model_version": "4f0614adb3b9",
+  "model_version": "1e50c6a2247c",
   "sklearn_version": "1.8.0",
   "python_version": "3.12.16",
-  "created_at": "2026-12-01T20:01:31.455002+00:00",
+  "created_at": "2026-12-02T10:24:46.164254+00:00",
   "dataset": "sklearn.datasets.load_breast_cancer (WDBC)",
   "feature_names": [
     "mean radius",
@@ -104,7 +104,7 @@
   },
   "evaluation_artifact": "artifacts/models/SVM_SIGMOID/evaluation.joblib",
   "deployment_artifact": "artifacts/models/SVM_SIGMOID/deployment.joblib",
-  "evaluation_sha256": "c923f5809f7d34df3bacd1deda92e62b0fff1a6aa41a044e66e729a86dd8bbf3",
-  "deployment_sha256": "4f0614adb3b9daeacde665c685f67764aea2a6dedc710d6a23225b686365f784",
+  "evaluation_sha256": "324433e53ecfed6048becaf4aae5d0351eae815a1ee361a512a0a0eced9fb1f7",
+  "deployment_sha256": "1e50c6a2247c22a48f285f241fd94b6f973d9d551b8101999b1ca4f8a5ccd0ce",
   "warning": "Chỉ phục vụ học tập; kết quả không phải chẩn đoán y tế và không thay thế bác sĩ."
 }

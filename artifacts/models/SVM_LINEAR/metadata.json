@@ -2,10 +2,10 @@
   "model_key": "SVM_LINEAR",
   "model_name": "SVM Linear",
   "kernel": "linear",
-  "model_version": "9bd048629729",
+  "model_version": "dc6cd76bbffd",
   "sklearn_version": "1.8.0",
   "python_version": "3.12.16",
-  "created_at": "2026-12-01T20:01:28.533534+00:00",
+  "created_at": "2026-12-02T10:24:40.169781+00:00",
   "dataset": "sklearn.datasets.load_breast_cancer (WDBC)",
   "feature_names": [
     "mean radius",
@@ -102,7 +102,7 @@
   },
   "evaluation_artifact": "artifacts/models/SVM_LINEAR/evaluation.joblib",
   "deployment_artifact": "artifacts/models/SVM_LINEAR/deployment.joblib",
-  "evaluation_sha256": "22f234e79d1be194c3baa0708cd787e7ef3051d0359fd4ce8f3e1dba17285409",
-  "deployment_sha256": "9bd0486297293ed41aa2b90fbb7ad5f2ab3522f866cbb401e0544ba65d02a50e",
+  "evaluation_sha256": "6e330a85351e164c511a51596e7b28abf5e322d2059e62083e276ead2e3e5916",
+  "deployment_sha256": "dc6cd76bbffdbff3b52f9ed59e91c8b2d2f3a42c333958dc87a919252e53d786",
   "warning": "Chỉ phục vụ học tập; kết quả không phải chẩn đoán y tế và không thay thế bác sĩ."
 }

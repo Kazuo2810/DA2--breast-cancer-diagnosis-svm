@@ -2,10 +2,10 @@
   "model_key": "SVM_RBF",
   "model_name": "SVM RBF",
   "kernel": "rbf",
-  "model_version": "73fc5ab7a83e",
+  "model_version": "28232488415d",
   "sklearn_version": "1.8.0",
   "python_version": "3.12.16",
-  "created_at": "2026-12-01T20:01:29.223427+00:00",
+  "created_at": "2026-12-02T10:24:41.496246+00:00",
   "dataset": "sklearn.datasets.load_breast_cancer (WDBC)",
   "feature_names": [
     "mean radius",
@@ -103,7 +103,7 @@
   },
   "evaluation_artifact": "artifacts/models/SVM_RBF/evaluation.joblib",
   "deployment_artifact": "artifacts/models/SVM_RBF/deployment.joblib",
-  "evaluation_sha256": "fe59aec2be4b6de1e2fd9a294d62412984aeb2e4b48c549b818338f6f1f1c0d2",
-  "deployment_sha256": "73fc5ab7a83e9a6e781f74e494738900ac941dca6fe7ad81261195a08fd22033",
+  "evaluation_sha256": "5372b9fd58999c712b43d8e722c2e427972e9d554b20a746800f8eec59878384",
+  "deployment_sha256": "28232488415dffefefee9ba9fda101b7687f8719f7441264d7bc341380aeb577",
   "warning": "Chỉ phục vụ học tập; kết quả không phải chẩn đoán y tế và không thay thế bác sĩ."
 }
