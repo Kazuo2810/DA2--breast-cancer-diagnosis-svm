@@ -2,7 +2,7 @@ import os
 import uuid
 import secrets
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response\nfrom fastapi.responses import JSONResponse
 from sqlalchemy import select, insert, update, func
 from ..database import engine, app_users, patient_profiles
 from ..idp import idp_auth, idp_logout_all
@@ -95,9 +95,18 @@ def logout(request: Request, response: Response, user=Depends(current_user)):
     # Thu hồi mọi phiên của tài khoản trên Shared Auth, không chỉ xóa cookie DA2.
     try:
         idp_logout_all(token)
-    finally:
-        response.delete_cookie(ACCESS_COOKIE, path="/")
-        response.delete_cookie(CSRF_COOKIE, path="/")
+    except HTTPException:
+        record(user["id"], "logout_local_only", "app_user", user["id"],
+               {"central_revocation": "unavailable"})
+        failed = JSONResponse(
+            {"detail": "Đã kết thúc phiên DA2 nhưng Shared Auth chưa xác nhận thu hồi phiên tập trung. Hãy thử đăng nhập lại sau."},
+            status_code=503,
+        )
+        failed.delete_cookie(ACCESS_COOKIE, path="/")
+        failed.delete_cookie(CSRF_COOKIE, path="/")
+        return failed
+    response.delete_cookie(ACCESS_COOKIE, path="/")
+    response.delete_cookie(CSRF_COOKIE, path="/")
     record(user["id"], "logout", "app_user", user["id"], {"scope": "all_idp_sessions"})
     return {"message": "Đã đăng xuất khỏi DA2 và thu hồi các phiên đăng nhập tập trung."}
 
