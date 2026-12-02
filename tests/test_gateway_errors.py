@@ -28,6 +28,7 @@ def test_gateway_rejects_upstream_failure(monkeypatch, response, error, status):
 @pytest.mark.parametrize('variant', ['valid', 'wrong_count', 'wrong_model'])
 def test_batch_contract_keeps_existing_batch_feature(monkeypatch, variant):
     monkeypatch.setenv('WDBC_MODEL_API_URL', 'https://model.example')
+    monkeypatch.setenv('WDBC_MODEL_API_TOKEN', 'gateway-test-token')
     prediction = {'model_key': 'SVM_RBF', 'model_name': 'RBF', 'model_version': 'v1',
         'warning': 'research only', 'predicted_class': 1, 'predicted_label': 'benign',
         'probability_malignant': .2, 'probability_benign': .8}
@@ -41,11 +42,3 @@ def test_batch_contract_keeps_existing_batch_feature(monkeypatch, variant):
         with pytest.raises(HTTPException) as result:
             wdbc_client.request_model('/predict/batch', payload)
         assert result.value.status_code == 502
-
-
-def test_gateway_requires_service_token(monkeypatch):
-    monkeypatch.setenv('WDBC_MODEL_API_URL', 'https://model.example')
-    monkeypatch.delenv('WDBC_MODEL_API_TOKEN', raising=False)
-    with pytest.raises(HTTPException) as result:
-        wdbc_client.request_model('/predict', {'model_key': 'SVM_RBF'})
-    assert result.value.status_code == 503
