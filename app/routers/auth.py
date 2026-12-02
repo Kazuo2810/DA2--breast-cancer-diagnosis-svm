@@ -2,7 +2,8 @@ import os
 import uuid
 import secrets
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Request, Response\nfrom fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy import select, insert, update, func
 from ..database import engine, app_users, patient_profiles
 from ..idp import idp_auth, idp_logout_all
