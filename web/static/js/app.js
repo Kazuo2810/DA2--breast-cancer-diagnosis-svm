@@ -3,8 +3,8 @@ const $=id=>document.getElementById(id);let csrf='',registerMode=false,currentUs
 function notify(message){$('notice').textContent=message;$('notice').classList.remove('hidden');setTimeout(()=>$('notice').classList.add('hidden'),5500)}
 function csrfCookie(){const m=document.cookie.match(/(?:^|; )healthcare_csrf=([^;]+)/);return m?decodeURIComponent(m[1]):csrf}
 async function api(url,method='GET',body){const headers={'Content-Type':'application/json'};if(!['GET','HEAD','OPTIONS'].includes(method))headers['X-CSRF-Token']=csrfCookie();const r=await fetch(url,{method,credentials:'same-origin',headers,...(body!==undefined?{body:JSON.stringify(body)}:{})});let data;try{data=await r.json()}catch{throw Error('Máy chủ trả về dữ liệu không hợp lệ.')}if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:JSON.stringify(data.detail||data));return data}
-function showAuth(){currentUser=null;csrf='';$('auth-screen').classList.remove('hidden');$('app-screen').classList.add('hidden');$('header-user-actions').classList.add('hidden')}
-function showApp(user){currentUser=user;$('auth-screen').classList.add('hidden');$('app-screen').classList.remove('hidden');$('header-user-actions').classList.remove('hidden');$('account-badge').textContent=user.username+' · '+user.role;$('role-badge').textContent='Vai trò: '+user.role;$('nav-staff').classList.toggle('hidden',user.role!=='admin');$('nav-batch').classList.toggle('hidden',!['admin','staff'].includes(user.role));$('nav-admin').classList.toggle('hidden',!(user.role==='admin'||user.idp_is_admin));$('add-patient').classList.toggle('hidden',!['admin','staff'].includes(user.role));$('my-username').textContent=user.username;$('my-name').textContent=user.name;$('my-role').textContent=user.role;$('my-id').textContent=user.id;}
+function showAuth(){currentUser=null;csrf='';renderServerStatus();$('auth-screen').classList.remove('hidden');$('app-screen').classList.add('hidden');$('header-user-actions').classList.add('hidden')}
+function showApp(user){currentUser=user;renderServerStatus();$('auth-screen').classList.add('hidden');$('app-screen').classList.remove('hidden');$('header-user-actions').classList.remove('hidden');$('account-badge').textContent=user.username+' · '+user.role;$('role-badge').textContent='Vai trò: '+user.role;$('nav-staff').classList.toggle('hidden',user.role!=='admin');$('nav-batch').classList.toggle('hidden',!['admin','staff'].includes(user.role));$('nav-admin').classList.toggle('hidden',!(user.role==='admin'||user.idp_is_admin));$('add-patient').classList.toggle('hidden',!['admin','staff'].includes(user.role));$('my-username').textContent=user.username;$('my-name').textContent=user.name;$('my-role').textContent=user.role;$('my-id').textContent=user.id;}
 async function loadDashboard(){const d=await api('/api/dashboard/summary');$('stat-patients').textContent=d.patients;$('stat-staff').textContent=d.staff;$('stat-predictions').textContent=d.predictions;$('stat-users').textContent=d.users}
 function navigate(page){document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));['dashboard','patients','predict','history','analytics','batch','staff','admin','profile'].forEach(p=>$('page-'+p).classList.toggle('hidden',p!==page));if(page==='analytics')loadAnalytics().then(drawDecisionSlice).catch(e=>notify(e.message));if(page==='dashboard')loadDashboard().catch(e=>notify(e.message));if(page==='patients')loadPatients().catch(e=>notify(e.message));if(page==='history')loadHistory().catch(e=>notify(e.message));if(page==='staff')loadStaff().catch(e=>notify(e.message));if(page==='admin')loadAdmin().catch(e=>notify(e.message));if(page==='predict')loadPredictionPage().catch(e=>notify(e.message));}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
@@ -162,5 +162,35 @@ $('theme-toggle').onclick=()=>applyTheme(!document.body.classList.contains('dark
 $('account-profile').onclick=()=>navigate('profile');
 try{applyTheme(localStorage.getItem('healthcare-theme')==='dark')}catch(e){applyTheme(false)}
 
-async function init(){try{const h=await fetch('/health');const hd=await h.json();$('server-status').textContent=hd.status==='ok'?'● API & mô hình sẵn sàng':'API chưa sẵn sàng';const m=await api('/api/me');csrf=m.csrf;showApp(m.user);navigate('dashboard')}catch(e){showAuth();$('server-status').textContent='● API trực tuyến · Chưa đăng nhập'}}
+let serverStatus = 'Đang kết nối…';
+
+function renderServerStatus() {
+  const sessionStatus = currentUser ? 'Đã đăng nhập' : 'Chưa đăng nhập';
+  $('server-status').textContent = serverStatus + ' · ' + sessionStatus;
+}
+
+async function refreshServerStatus() {
+  try {
+    const response = await fetch('/health');
+    const health = await response.json();
+    serverStatus = response.ok && health.status === 'ok'
+      ? '● API & mô hình sẵn sàng'
+      : 'API chưa sẵn sàng';
+  } catch {
+    serverStatus = 'Chưa kiểm tra được trạng thái API';
+  }
+  renderServerStatus();
+}
+
+async function init() {
+  void refreshServerStatus();
+  try {
+    const session = await api('/api/me');
+    csrf = session.csrf;
+    showApp(session.user);
+    navigate('dashboard');
+  } catch {
+    showAuth();
+  }
+}
 init();
