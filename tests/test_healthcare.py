@@ -3,10 +3,10 @@ import time
 import jwt
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
+from sqlalchemy import delete, select, func
 from app.main import app
 from app import database
-from app.routers import auth as auth_router
+from app.routers import auth as auth_router\nfrom app import security
 
 SECRET = "test-secret-for-healthcare-only-32-bytes-min"
 ISSUER = "http://test-idp"
@@ -48,6 +48,11 @@ def fake_idp(monkeypatch):
         token = jwt.encode(claims, SECRET, algorithm="HS256")
         return {"access_token": token, "expires_in": 3600, "user": user}
     monkeypatch.setattr(auth_router, "idp_auth", fake)
+    def introspect(token):
+        claims = jwt.decode(token, SECRET, algorithms=["HS256"], options={"verify_aud": False})
+        return {"active": True, "sub": claims["sub"], "scope": ["healthcare:access"]}
+    monkeypatch.setattr(security, "idp_introspect", introspect)
+    monkeypatch.setattr(auth_router, "idp_logout_all", lambda token: {"revoked_sessions": 1})
     return users
 
 def register(client, username, name=None):
@@ -130,7 +135,17 @@ def test_patient_staff_admin_assignment_and_isolation(client, fake_idp):
     sample = client.get("/api/sample").json()
     pred = client.post(f"/api/patients/{p_a['id']}/predict", json=sample, headers=headers(staff_login))
     assert pred.status_code == 200, pred.text
-    assert client.get("/api/history").json()["count"] == 1
+    history_response = client.get("/api/history")
+    assert history_response.json()["count"] == 1
+    history_id = history_response.json()["items"][0]["id"]
+    # Admin xóa lịch sử tổng hợp; bốn bảng riêng phải được xóa cùng transaction.
+    admin_session = login(client, "root_admin")
+    deleted = client.post("/api/history/bulk-delete", json={"ids": [history_id]}, headers=headers(admin_session))
+    assert deleted.status_code == 200, deleted.text
+    with database.engine.connect() as con:
+        assert con.execute(select(func.count()).select_from(database.prediction_history)).scalar_one() == 0
+        for table in database.MODEL_HISTORY_TABLES.values():
+            assert con.execute(select(func.count()).select_from(table)).scalar_one() == 0
 
     # Bệnh nhân B không thể xem hồ sơ hoặc lịch sử của A.
     patient_b_login = login(client, "patient_b")
