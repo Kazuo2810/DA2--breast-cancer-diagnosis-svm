@@ -1,14 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from datetime import date, datetime, time, timedelta
-from sqlalchemy import or_, func, MetaData, Table, select
-from ..database import engine, prediction_history, patient_profiles, staff_profiles, staff_patient_assignments, SCHEMA
+from sqlalchemy import or_, func, select
+from ..database import engine, prediction_history, patient_profiles, staff_profiles, staff_patient_assignments, MODEL_HISTORY_TABLES
 from ..security import current_user, can_access_patient
 from ..audit import record
 
 router = APIRouter(prefix="/api/history", tags=["Lịch sử"])
 
 # ID của mỗi dự đoán được dùng chung giữa bảng tổng hợp và bảng riêng theo mô hình.
-MODEL_HISTORY_TABLES = (
+MODEL_HISTORY_TABLE_NAMES = (
     "logs_svm_linear",
     "logs_svm_rbf",
     "logs_svm_poly",
@@ -18,10 +18,9 @@ MODEL_HISTORY_TABLES = (
 
 def _delete_model_history_rows(con, ids):
     """Xóa bản sao theo ID trong mọi bảng mô hình, cùng transaction với bảng tổng."""
-    metadata = MetaData()
     deleted_by_table = {}
-    for table_name in MODEL_HISTORY_TABLES:
-        table = Table(table_name, metadata, schema=SCHEMA, autoload_with=con)
+    for table_name in MODEL_HISTORY_TABLE_NAMES:
+        table = MODEL_HISTORY_TABLES[table_name]
         result = con.execute(table.delete().where(table.c.id.in_(ids)))
         deleted_by_table[table_name] = result.rowcount or 0
     return deleted_by_table
