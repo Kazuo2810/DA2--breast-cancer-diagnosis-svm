@@ -1,13 +1,12 @@
 """Healthcare/WDBC app: Shared IdP, isolated healthcare schema, role-based patient access."""
 from contextlib import asynccontextmanager
+import json
 from pathlib import Path
-import hashlib, json
-import joblib
-import sklearn
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from .database import init_db
+from .wdbc import load_models
 from .routers import auth, admin, patients, predictions, history, models, exports, dashboard, analytics
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,44 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    metadata_path = ROOT / "artifacts/metadata.json"
-    try:
-        current_meta = json.loads(metadata_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        current_meta = {}
-    required = [
-        ROOT / "artifacts" / "models" / key / "deployment.joblib"
-        for key in ("SVM_LINEAR", "SVM_RBF", "SVM_POLY", "SVM_SIGMOID")
-    ]
-    if len(current_meta.get("models", {})) != 4 or not all(path.is_file() for path in required):
-        raise RuntimeError("Thiếu artifact WDBC. Chạy workflow Train model artifacts trước khi triển khai.")
-    meta = current_meta
-    if meta["sklearn_version"] != sklearn.__version__:
-        raise RuntimeError("Phiên bản scikit-learn khác môi trường tạo artifact.")
-    loaded, metadata_by_key = {}, {}
-    for key, item in meta["models"].items():
-        path = ROOT / "artifacts" / "models" / key / "deployment.joblib"
-        if hashlib.sha256(path.read_bytes()).hexdigest() != item["deployment_sha256"]:
-            raise RuntimeError(f"Artifact {key} không khớp checksum metadata.")
-        model = joblib.load(path)
-        if list(model.feature_names_in_) != meta["feature_names"]:
-            raise RuntimeError(f"Thứ tự/tên đặc trưng không khớp model {key}.")
-        if list(model.classes_) != [0, 1]:
-            raise RuntimeError(f"Ánh xạ nhãn model {key} không hợp lệ.")
-        loaded[key] = model
-        metadata_by_key[key] = item
-    default_key = meta["default_model"]
-    app.state.models = loaded
-    app.state.model_metadata = metadata_by_key
-    app.state.default_model = default_key
-    app.state.model = loaded[default_key]
-    app.state.metadata = {
-        **meta,
-        "model_name": metadata_by_key[default_key]["model_name"],
-        "model_version": metadata_by_key[default_key]["model_version"],
-        "metrics": metadata_by_key[default_key]["metrics"],
-        "best_params": metadata_by_key[default_key]["best_params"],
-    }
+    load_models(app.state)
     yield
 
 app = FastAPI(

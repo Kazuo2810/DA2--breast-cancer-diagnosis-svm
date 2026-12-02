@@ -171,3 +171,15 @@ Render database đang dùng chung trong tài khoản hiện có là gói Free v�
 - Không chuyển ứng dụng thành công cụ chẩn đoán; kết quả chỉ để minh họa học máy.
 - Tài khoản SQLite cũ không được tự động chuyển mật khẩu sang IdP; người dùng cần đăng ký lại hoặc được cấp lại tài khoản. Hồ sơ cũ chỉ nên migrate sau khi xác minh dữ liệu và quyền sở hữu.
 - Cần cấu hình OAuth client và các biến môi trường trên Render trước khi kiểm thử đăng nhập trực tuyến.
+
+## Triển khai API mô hình riêng
+
+Chạy `uvicorn app.model_api:app --host 0.0.0.0 --port 8001` để phục vụ
+`/health`, `/predict` và `/predict/batch`. Sau khi service sẵn sàng,
+đặt `WDBC_MODEL_API_URL` tại web Healthcare. Web chuyển 30 đặc trưng và
+mã kernel sang API, đồng thời kiểm tra quyền hồ sơ và lưu lịch sử bằng
+phiên bản mô hình do API trả về. Khi chưa đặt URL, web xử lý cục bộ.
+
+Để huấn luyện lại riêng RBF từ bộ artifact đầy đủ có sẵn, chạy
+`python scripts/train.py --model SVM_RBF`. Bỏ tùy chọn để tạo lại cả
+bốn mô hình. Dùng cùng phiên bản scikit-learn khi huấn luyện và triển khai.

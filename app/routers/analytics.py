@@ -37,25 +37,50 @@ def evaluation(model_key: str | None = Query(default=None), user=Depends(current
         "confusion_matrix": metrics.get("confusion_matrix_labels_0_1", []),
         "labels": ["Ác tính", "Lành tính"], "warning": meta["warning"]}
 
+def batch_results(rows, model, metadata):
+    from types import SimpleNamespace
+    from ..wdbc import build_vector, run_prediction
+    from ..wdbc_client import request_model
+
+    results = []
+    valid = []
+    for index, row in enumerate(rows, 1):
+        entry = {"row": index}
+        results.append(entry)
+        try:
+            if not isinstance(row, dict) or not isinstance(row.get("features"), dict):
+                raise ValueError("Mỗi dòng cần có trường features.")
+            features = build_vector(SimpleNamespace(features=row["features"]), metadata)
+            valid.append((entry, features.iloc[0].to_dict()))
+        except (HTTPException, ValueError) as exc:
+            entry["error"] = str(getattr(exc, "detail", exc))
+
+    if valid:
+        remote = request_model("/predict/batch", {"rows": [
+            {"features": features, "model_key": metadata["model_key"]}
+            for _, features in valid
+        ]})
+        if remote is None:
+            for entry, features in valid:
+                entry.update(run_prediction(SimpleNamespace(features=features), model, metadata))
+        else:
+            if len(remote["items"]) != len(valid):
+                raise HTTPException(502, "API WDBC trả số kết quả không khớp.")
+            for (entry, _), result in zip(valid, remote["items"]):
+                entry.update(result)
+    return results
+
+
 @router.post("/predict/batch")
 def batch_predict(payload: dict, user=Depends(require_roles("admin", "staff"))):
     rows = payload.get("rows")
     if not isinstance(rows, list) or not rows or len(rows) > 500:
         raise HTTPException(422, "Cần gửi từ 1 đến 500 dòng dữ liệu.")
     _, model, meta = get_model(payload.get("model_key"))
-    from .predictions import build_vector, run_prediction
-    results = []
-    for index, row in enumerate(rows, start=1):
-        try:
-            if not isinstance(row, dict) or not isinstance(row.get("features"), dict):
-                raise ValueError("Mỗi dòng cần có trường features.")
-            from types import SimpleNamespace
-            result = run_prediction(SimpleNamespace(features=row["features"]), model, meta)
-            results.append({"row": index, **result})
-        except Exception as exc:
-            results.append({"row": index, "error": str(getattr(exc, "detail", exc))})
+    results = batch_results(rows, model, meta)
     return {"count": len(results), "items": results, "persisted": False,
         "warning": "Dự đoán hàng loạt không gắn hồ sơ bệnh nhân và không lưu lịch sử."}
+
 
 @router.post("/predict/batch-csv")
 def batch_predict_csv(payload: dict, user=Depends(require_roles("admin", "staff"))):
@@ -63,22 +88,14 @@ def batch_predict_csv(payload: dict, user=Depends(require_roles("admin", "staff"
     if not isinstance(raw, str) or len(raw.encode("utf-8")) > 2_000_000:
         raise HTTPException(422, "Nội dung CSV không hợp lệ hoặc vượt quá 2 MB.")
     _, model, meta = get_model(payload.get("model_key"))
-    from .predictions import run_prediction
-    from types import SimpleNamespace
     expected = meta["feature_names"]
     reader = csv.DictReader(io.StringIO(raw))
     if not reader.fieldnames or not set(expected).issubset(set(reader.fieldnames)):
         raise HTTPException(422, "CSV phải có đủ 30 cột đặc trưng theo /metadata.")
-    rows, results = list(reader), []
+    rows = [{"features": {name: row[name] for name in expected}} for row in reader]
     if not rows or len(rows) > 500:
         raise HTTPException(422, "CSV cần có từ 1 đến 500 dòng.")
-    for index, row in enumerate(rows, start=1):
-        try:
-            features = {name: float(row[name]) for name in expected}
-            result = run_prediction(SimpleNamespace(features=features), model, meta)
-            results.append({"row": index, **result})
-        except Exception as exc:
-            results.append({"row": index, "error": str(getattr(exc, "detail", exc))})
+    results = batch_results(rows, model, meta)
     return {"count": len(results), "items": results, "persisted": False,
         "warning": "Dữ liệu CSV chỉ được xử lý để minh họa; không lưu vào hồ sơ."}
 

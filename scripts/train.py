@@ -1,4 +1,5 @@
 """Huấn luyện và đánh giá 4 biến thể SVM trên bộ dữ liệu WDBC."""
+import argparse
 from pathlib import Path
 import hashlib, json, platform
 from datetime import datetime, timezone
@@ -28,7 +29,7 @@ MODEL_CONFIGS = {
                  "svc__coef0": [0, 1]}},
 }
 
-def main():
+def main(model_key=None):
     data = load_breast_cancer(as_frame=True)
     X, y = data.data, data.target
     assert X.shape == (569, 30) and not X.isna().any().any()
@@ -38,8 +39,16 @@ def main():
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
     (ROOT / "artifacts/models").mkdir(parents=True, exist_ok=True)
     (ROOT / "reports/models").mkdir(parents=True, exist_ok=True)
+    manifest = ROOT / "artifacts/metadata.json"
     all_reports = {}
-    for key, cfg in MODEL_CONFIGS.items():
+    if model_key:
+        previous = json.loads(manifest.read_text(encoding="utf-8"))
+        if previous["sklearn_version"] != sklearn.__version__ or set(previous["models"]) != set(MODEL_CONFIGS):
+            raise ValueError("Hãy huấn luyện cả 4 mô hình để tạo manifest tương thích.")
+        all_reports.update(previous["models"])
+    selected = (model_key,) if model_key else MODEL_CONFIGS
+    for key in selected:
+        cfg = MODEL_CONFIGS[key]
         pipe = Pipeline([
             ("scaler", StandardScaler()),
             ("svc", SVC(kernel=cfg["kernel"], probability=False,
@@ -125,7 +134,9 @@ def main():
     # Giữ artifact RBF cũ để tương thích các script/đường dẫn phiên bản trước.
     joblib.dump(joblib.load(ROOT / "artifacts/models/SVM_RBF/deployment.joblib"),
                 ROOT / "artifacts/breast_cancer_svm.joblib")
-    print("Hoàn tất 4 mô hình SVM:", ", ".join(MODEL_CONFIGS))
+    print("Huấn luyện xong:", ", ".join(selected))
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", choices=MODEL_CONFIGS)
+    main(parser.parse_args().model)
