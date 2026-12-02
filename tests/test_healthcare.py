@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, select, func
 from app.main import app
 from app import database
-from app.routers import auth as auth_router\nfrom app import security
+from app.routers import auth as auth_router
+from app import security
 
 SECRET = "test-secret-for-healthcare-only-32-bytes-min"
 ISSUER = "http://test-idp"
