@@ -3,8 +3,8 @@ const $=id=>document.getElementById(id);let csrf='',registerMode=false,currentUs
 function notify(message){$('notice').textContent=message;$('notice').classList.remove('hidden');setTimeout(()=>$('notice').classList.add('hidden'),5500)}
 function csrfCookie(){const m=document.cookie.match(/(?:^|; )healthcare_csrf=([^;]+)/);return m?decodeURIComponent(m[1]):csrf}
 async function api(url,method='GET',body){const headers={'Content-Type':'application/json'};if(!['GET','HEAD','OPTIONS'].includes(method))headers['X-CSRF-Token']=csrfCookie();const r=await fetch(url,{method,credentials:'same-origin',headers,...(body!==undefined?{body:JSON.stringify(body)}:{})});let data;try{data=await r.json()}catch{throw Error('Máy chủ trả về dữ liệu không hợp lệ.')}if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:JSON.stringify(data.detail||data));return data}
-function showAuth(){currentUser=null;csrf='';renderServerStatus();$('auth-screen').classList.remove('hidden');$('app-screen').classList.add('hidden');$('header-user-actions').classList.add('hidden')}
-function showApp(user){currentUser=user;renderServerStatus();$('auth-screen').classList.add('hidden');$('app-screen').classList.remove('hidden');$('header-user-actions').classList.remove('hidden');$('account-badge').textContent=user.username+' · '+user.role;$('role-badge').textContent='Vai trò: '+user.role;$('nav-staff').classList.toggle('hidden',user.role!=='admin');$('nav-batch').classList.toggle('hidden',!['admin','staff'].includes(user.role));$('nav-admin').classList.toggle('hidden',!(user.role==='admin'||user.idp_is_admin));$('add-patient').classList.toggle('hidden',!['admin','staff'].includes(user.role));$('my-username').textContent=user.username;$('my-name').textContent=user.name;$('my-role').textContent=user.role;$('my-id').textContent=user.id;}
+function showAuth(){$('sidebar-toggle').classList.add('hidden');currentUser=null;csrf='';renderServerStatus();$('auth-screen').classList.remove('hidden');$('app-screen').classList.add('hidden');$('header-user-actions').classList.add('hidden')}
+function showApp(user){$('sidebar-toggle').classList.remove('hidden');currentUser=user;renderServerStatus();$('auth-screen').classList.add('hidden');$('app-screen').classList.remove('hidden');$('header-user-actions').classList.remove('hidden');$('account-badge').textContent=user.username+' · '+user.role;$('role-badge').textContent='Vai trò: '+user.role;$('nav-staff').classList.toggle('hidden',user.role!=='admin');$('nav-batch').classList.toggle('hidden',!['admin','staff'].includes(user.role));$('nav-admin').classList.toggle('hidden',!(user.role==='admin'||user.idp_is_admin));$('add-patient').classList.toggle('hidden',!['admin','staff'].includes(user.role));$('my-username').textContent=user.username;$('my-name').textContent=user.name;$('my-role').textContent=user.role;$('my-id').textContent=user.id;}
 async function loadDashboard(){const d=await api('/api/dashboard/summary');$('stat-patients').textContent=d.patients;$('stat-staff').textContent=d.staff;$('stat-predictions').textContent=d.predictions;$('stat-users').textContent=d.users}
 function navigate(page){document.querySelectorAll('[data-page]').forEach(button=>{const active=button.dataset.page===page;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});['dashboard','patients','predict','history','analytics','batch','staff','admin','profile'].forEach(p=>$('page-'+p).classList.toggle('hidden',p!==page));if(page==='analytics')loadAnalytics().then(drawDecisionSlice).catch(e=>notify(e.message));if(page==='dashboard')loadDashboard().catch(e=>notify(e.message));if(page==='patients')loadPatients().catch(e=>notify(e.message));if(page==='history')loadHistory().catch(e=>notify(e.message));if(page==='staff')loadStaff().catch(e=>notify(e.message));if(page==='admin')loadAdmin().catch(e=>notify(e.message));if(page==='predict')loadPredictionPage().catch(e=>notify(e.message));}
 const sidebarToggle = $("sidebar-toggle");
@@ -20,6 +20,15 @@ function setSidebarExpanded(expanded) {
 }
 
 sidebarToggle.onclick = () => setSidebarExpanded(!sidebarExpanded);
+$("home-brand").onclick = () => {
+ if (currentUser) {
+  navigate("dashboard");
+  if (smallScreen.matches) setSidebarExpanded(false);
+  window.scrollTo({top: 0, behavior: "instant"});
+ } else {
+  $("username").focus();
+ }
+};
 smallScreen.addEventListener("change", event => setSidebarExpanded(!event.matches));
 document.addEventListener("keydown", event => {
  if (event.key === "Escape" && smallScreen.matches && sidebarExpanded &&
@@ -33,6 +42,7 @@ setSidebarExpanded(sidebarExpanded);
 document.querySelectorAll("[data-page]").forEach(button => {
  button.onclick = () => {
   navigate(button.dataset.page);
+  window.scrollTo({top: 0, behavior: "instant"});
   if (smallScreen.matches) {
    setSidebarExpanded(false);
    const heading = $("page-" + button.dataset.page).querySelector("h1");
