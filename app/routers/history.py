@@ -1,12 +1,30 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from datetime import date, datetime, time, timedelta
-from sqlalchemy import or_, func
-from sqlalchemy import select
-from ..database import engine, prediction_history, patient_profiles, staff_profiles, staff_patient_assignments
+from sqlalchemy import or_, func, MetaData, Table, select
+from ..database import engine, prediction_history, patient_profiles, staff_profiles, staff_patient_assignments, SCHEMA
 from ..security import current_user, can_access_patient
 from ..audit import record
 
 router = APIRouter(prefix="/api/history", tags=["Lịch sử"])
+
+# ID của mỗi dự đoán được dùng chung giữa bảng tổng hợp và bảng riêng theo mô hình.
+MODEL_HISTORY_TABLES = (
+    "logs_svm_linear",
+    "logs_svm_rbf",
+    "logs_svm_poly",
+    "logs_svm_sigmoid",
+)
+
+
+def _delete_model_history_rows(con, ids):
+    """Xóa bản sao theo ID trong mọi bảng mô hình, cùng transaction với bảng tổng."""
+    metadata = MetaData()
+    deleted_by_table = {}
+    for table_name in MODEL_HISTORY_TABLES:
+        table = Table(table_name, metadata, schema=SCHEMA, autoload_with=con)
+        result = con.execute(table.delete().where(table.c.id.in_(ids)))
+        deleted_by_table[table_name] = result.rowcount or 0
+    return deleted_by_table
 
 
 def _history_query(user):
@@ -60,13 +78,16 @@ def list_history(
 def bulk_delete(payload: dict, user=Depends(current_user)):
     if user["role"] != "admin":
         raise HTTPException(403, "Chỉ Admin được xóa lịch sử dự đoán.")
-    ids = payload.get("ids")
-    if not isinstance(ids, list) or not ids or len(ids) > 200 or not all(isinstance(x, str) for x in ids):
+    raw_ids = payload.get("ids")
+    if not isinstance(raw_ids, list) or not raw_ids or len(raw_ids) > 200 or not all(isinstance(x, str) and x.strip() for x in raw_ids):
         raise HTTPException(422, "Chọn từ 1 đến 200 mã lịch sử hợp lệ.")
+    ids = list(dict.fromkeys(x.strip() for x in raw_ids))
     with engine.begin() as con:
         result = con.execute(prediction_history.delete().where(prediction_history.c.id.in_(ids)))
-    record(user["id"], "prediction_bulk_deleted", "prediction_history", "", {"requested": len(ids), "deleted": result.rowcount})
-    return {"deleted": result.rowcount}
+        deleted = result.rowcount or 0
+        _delete_model_history_rows(con, ids)
+    record(user["id"], "prediction_bulk_deleted", "prediction_history", "", {"requested": len(ids), "deleted": deleted})
+    return {"deleted": deleted}
 
 
 @router.get("/{record_id}")
@@ -87,5 +108,6 @@ def delete_history(record_id: str, user=Depends(current_user)):
         if not row:
             raise HTTPException(404, "Không tìm thấy bản ghi.")
         con.execute(prediction_history.delete().where(prediction_history.c.id == record_id))
+        _delete_model_history_rows(con, [record_id])
     record(user["id"], "prediction_deleted", "prediction", record_id)
     return {"message": "Đã xóa bản ghi."}
