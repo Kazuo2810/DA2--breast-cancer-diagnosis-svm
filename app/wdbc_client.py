@@ -25,19 +25,34 @@ def request_model(path, payload):
         raise HTTPException(502, "API mô hình WDBC không xử lý được yêu cầu.")
     try:
         result = response.json()
-        required = {"model_key", "model_name", "model_version", "warning", "predicted_class",
-                    "predicted_label", "probability_malignant", "probability_benign"}
-        if not isinstance(result, dict) or not required.issubset(result):
-            raise ValueError("Incomplete prediction")
-        probabilities = [result["probability_malignant"], result["probability_benign"]]
-        if (result["model_key"] != payload.get("model_key") or result["predicted_class"] not in (0, 1)
-                or not all(isinstance(p, (int, float)) and not isinstance(p, bool)
-                           and math.isfinite(p) and 0 <= p <= 1 for p in probabilities)
-                or not math.isclose(sum(probabilities), 1, abs_tol=1e-5)):
-            raise ValueError("Invalid prediction")
+        if path == "/predict/batch":
+            rows = payload["rows"]
+            if (not isinstance(result, dict) or not isinstance(result.get("items"), list)
+                    or len(result["items"]) != len(rows)):
+                raise ValueError("Invalid batch response")
+            for prediction, row in zip(result["items"], rows):
+                validate_prediction(prediction, row["model_key"])
+        else:
+            validate_prediction(result, payload.get("model_key"))
         return result
     except (ValueError, TypeError):
         raise HTTPException(502, "API mô hình WDBC trả về kết quả không hợp lệ.") from None
+
+
+def validate_prediction(result, expected_key):
+    required = {"model_key", "model_name", "model_version", "warning", "predicted_class",
+                "predicted_label", "probability_malignant", "probability_benign"}
+    if not isinstance(result, dict) or not required.issubset(result):
+        raise ValueError("Incomplete prediction")
+    probabilities = [result["probability_malignant"], result["probability_benign"]]
+    if (result["model_key"] != expected_key or type(result["predicted_class"]) is not int
+            or result["predicted_class"] not in (0, 1)
+            or not all(isinstance(result[field], str) for field in
+                       ("model_key", "model_name", "model_version", "warning", "predicted_label"))
+            or not all(isinstance(p, (int, float)) and not isinstance(p, bool)
+                       and math.isfinite(p) and 0 <= p <= 1 for p in probabilities)
+            or not math.isclose(sum(probabilities), 1, abs_tol=1e-5)):
+        raise ValueError("Invalid prediction")
 
 
 def predict(payload, model, metadata):
