@@ -6,8 +6,43 @@ async function api(url,method='GET',body){const headers={'Content-Type':'applica
 function showAuth(){currentUser=null;csrf='';renderServerStatus();$('auth-screen').classList.remove('hidden');$('app-screen').classList.add('hidden');$('header-user-actions').classList.add('hidden')}
 function showApp(user){currentUser=user;renderServerStatus();$('auth-screen').classList.add('hidden');$('app-screen').classList.remove('hidden');$('header-user-actions').classList.remove('hidden');$('account-badge').textContent=user.username+' · '+user.role;$('role-badge').textContent='Vai trò: '+user.role;$('nav-staff').classList.toggle('hidden',user.role!=='admin');$('nav-batch').classList.toggle('hidden',!['admin','staff'].includes(user.role));$('nav-admin').classList.toggle('hidden',!(user.role==='admin'||user.idp_is_admin));$('add-patient').classList.toggle('hidden',!['admin','staff'].includes(user.role));$('my-username').textContent=user.username;$('my-name').textContent=user.name;$('my-role').textContent=user.role;$('my-id').textContent=user.id;}
 async function loadDashboard(){const d=await api('/api/dashboard/summary');$('stat-patients').textContent=d.patients;$('stat-staff').textContent=d.staff;$('stat-predictions').textContent=d.predictions;$('stat-users').textContent=d.users}
-function navigate(page){document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));['dashboard','patients','predict','history','analytics','batch','staff','admin','profile'].forEach(p=>$('page-'+p).classList.toggle('hidden',p!==page));if(page==='analytics')loadAnalytics().then(drawDecisionSlice).catch(e=>notify(e.message));if(page==='dashboard')loadDashboard().catch(e=>notify(e.message));if(page==='patients')loadPatients().catch(e=>notify(e.message));if(page==='history')loadHistory().catch(e=>notify(e.message));if(page==='staff')loadStaff().catch(e=>notify(e.message));if(page==='admin')loadAdmin().catch(e=>notify(e.message));if(page==='predict')loadPredictionPage().catch(e=>notify(e.message));}
-document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
+function navigate(page){document.querySelectorAll('[data-page]').forEach(button=>{const active=button.dataset.page===page;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});['dashboard','patients','predict','history','analytics','batch','staff','admin','profile'].forEach(p=>$('page-'+p).classList.toggle('hidden',p!==page));if(page==='analytics')loadAnalytics().then(drawDecisionSlice).catch(e=>notify(e.message));if(page==='dashboard')loadDashboard().catch(e=>notify(e.message));if(page==='patients')loadPatients().catch(e=>notify(e.message));if(page==='history')loadHistory().catch(e=>notify(e.message));if(page==='staff')loadStaff().catch(e=>notify(e.message));if(page==='admin')loadAdmin().catch(e=>notify(e.message));if(page==='predict')loadPredictionPage().catch(e=>notify(e.message));}
+const sidebarToggle = $("sidebar-toggle");
+const sidebar = $("app-sidebar");
+const smallScreen = matchMedia("(max-width: 800px)");
+let sidebarExpanded = !smallScreen.matches;
+
+function setSidebarExpanded(expanded) {
+ sidebarExpanded = expanded;
+ $("app-screen").classList.toggle("sidebar-collapsed", !expanded);
+ sidebarToggle.setAttribute("aria-expanded", String(expanded));
+ sidebarToggle.setAttribute("aria-label", expanded ? "Thu gọn thanh điều hướng" : "Mở thanh điều hướng");
+}
+
+sidebarToggle.onclick = () => setSidebarExpanded(!sidebarExpanded);
+smallScreen.addEventListener("change", event => setSidebarExpanded(!event.matches));
+document.addEventListener("keydown", event => {
+ if (event.key === "Escape" && smallScreen.matches && sidebarExpanded &&
+     (event.target === sidebarToggle || sidebar.contains(event.target))) {
+  setSidebarExpanded(false);
+  sidebarToggle.focus();
+ }
+});
+setSidebarExpanded(sidebarExpanded);
+
+document.querySelectorAll("[data-page]").forEach(button => {
+ button.onclick = () => {
+  navigate(button.dataset.page);
+  if (smallScreen.matches) {
+   setSidebarExpanded(false);
+   const heading = $("page-" + button.dataset.page).querySelector("h1");
+   if (heading) {
+    heading.tabIndex = -1;
+    heading.focus();
+   }
+  }
+ };
+});
 $('auth-toggle').onclick=()=>{registerMode=!registerMode;$('name-field').classList.toggle('hidden',!registerMode);$('display-name').required=registerMode;$('auth-submit').textContent=registerMode?'Tạo tài khoản bệnh nhân':'Đăng nhập';$('auth-toggle').textContent=registerMode?'Quay lại đăng nhập':'Tạo tài khoản bệnh nhân';$('password').autocomplete=registerMode?'new-password':'current-password'};
 $('auth-form').onsubmit=async e=>{e.preventDefault();$('auth-submit').disabled=true;try{const path=registerMode?'/api/register':'/api/login';const body={username:$('username').value.trim(),password:$('password').value};if(registerMode)body.name=$('display-name').value.trim();const d=await api(path,'POST',body);csrf=d.csrf||'';if(d.user){showApp(d.user);navigate('dashboard');notify(registerMode?'Đã tạo tài khoản bệnh nhân.':'Đăng nhập thành công.')}else notify(d.message||'Thành công.');$('password').value=''}catch(err){notify(err.message)}finally{$('auth-submit').disabled=false}};
 $('logout').onclick=async()=>{try{await api('/api/logout','POST')}catch(e){}showAuth();notify('Đã đăng xuất.')};
