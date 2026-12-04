@@ -3,7 +3,7 @@ import os
 import httpx
 from fastapi import HTTPException
 
-AUTH_SERVICE_URL = os.getenv("AUTH_SERVICE_URL", "https://iris-auth-service.onrender.com").rstrip("/")
+AUTH_SERVICE_URL = os.getenv("AUTH_SERVICE_URL", "https://shared-auth-1cvp.onrender.com").rstrip("/")
 OAUTH_CLIENT_ID = os.getenv("OAUTH_CLIENT_ID", "healthcare-web")
 OAUTH_CLIENT_SECRET = os.getenv("OAUTH_CLIENT_SECRET", "")
 
@@ -28,7 +28,7 @@ async def idp_auth(path: str, payload: dict) -> dict:
     except httpx.TimeoutException:
         raise HTTPException(504, "Trung tâm xác thực phản hồi quá thời gian.")
     except httpx.RequestError:
-        raise HTTPException(503, "Không kết nối được iris-auth-service.")
+        raise HTTPException(503, "Không kết nối được Shared Auth.")
 
 
 def idp_session_request(path: str, token: str) -> dict:
