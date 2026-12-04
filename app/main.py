@@ -22,6 +22,8 @@ app = FastAPI(
     version="3.0.0",
     description="Ứng dụng học tập; kết quả WDBC không phải chẩn đoán y tế.",
     lifespan=lifespan,
+    # Avoid FastAPI native OpenTelemetry logger signature mismatch on Render.
+    telemetry={"logs": False, "tracing": False, "metrics": False},
     openapi_tags=[{"name": n} for n in ["Xác thực", "Tổng quan", "Hồ sơ bệnh nhân", "Quản trị", "Dự đoán", "Lịch sử", "Mô hình và dữ liệu", "Xuất báo cáo"]],
 )
 app.include_router(oauth.router)
