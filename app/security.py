@@ -10,7 +10,7 @@ from .idp import idp_introspect
 
 JWT_SECRET = os.getenv("JWT_SECRET", "")
 JWT_ALGORITHM = "HS256"
-IDP_ISSUER = os.getenv("IDP_ISSUER", "https://iris-auth-service.onrender.com").rstrip("/")
+IDP_ISSUER = os.getenv("IDP_ISSUER", "https://shared-auth-1cvp.onrender.com").rstrip("/")
 OAUTH_CLIENT_ID = os.getenv("OAUTH_CLIENT_ID", "healthcare-web")
 OAUTH_REQUIRED_SCOPE = os.getenv("OAUTH_REQUIRED_SCOPE", "healthcare:access")
 ACCESS_COOKIE = "healthcare_access"
