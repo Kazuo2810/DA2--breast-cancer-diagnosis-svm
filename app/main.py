@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from .database import init_db
 from .wdbc import load_models
-from .routers import auth, admin, patients, predictions, history, models, exports, dashboard, analytics
+from .routers import auth, oauth, admin, patients, predictions, history, models, exports, dashboard, analytics
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,6 +24,7 @@ app = FastAPI(
     lifespan=lifespan,
     openapi_tags=[{"name": n} for n in ["Xác thực", "Tổng quan", "Hồ sơ bệnh nhân", "Quản trị", "Dự đoán", "Lịch sử", "Mô hình và dữ liệu", "Xuất báo cáo"]],
 )
+app.include_router(oauth.router)
 app.include_router(auth.router)
 app.include_router(dashboard.router)
 app.include_router(analytics.router)
