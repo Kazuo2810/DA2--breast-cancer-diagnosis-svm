@@ -26,3 +26,32 @@ def test_standalone_admin_page_preserves_healthcare_roles(monkeypatch):
         assert 'id="bootstrap-admin"' in response.text
         assert 'id="admin-workspace" hidden' in response.text
     assert 'id="page-admin"' not in client.get("/").text
+
+
+def test_shared_directory_preserves_healthcare_roles(monkeypatch):
+    import httpx
+    from app.routers import admin
+
+    client_type = httpx.AsyncClient
+    def upstream(request):
+        assert request.headers["X-Session-Token"] == "test-access-cookie"
+        assert request.url.path == "/api/admin/users"
+        return httpx.Response(200, json={
+            "total": 5,
+            "items": [{"id": "central-only", "username": "central", "name": "Central",
+                       "password_hash": "should-not-be-returned"}],
+        })
+
+    monkeypatch.setattr(admin.httpx, "AsyncClient", lambda **kwargs: client_type(
+        transport=httpx.MockTransport(upstream), **kwargs))
+    monkeypatch.setattr(admin, "client_headers", lambda: {"X-Client-ID": "test", "X-Client-Secret": "test"})
+    main.app.dependency_overrides[admin.require_admin] = lambda: {"role": "admin", "idp_is_admin": True}
+    try:
+        client = TestClient(main.app)
+        client.cookies.set(admin.ACCESS_COOKIE, "test-access-cookie")
+        response = client.get("/api/admin/directory")
+        assert response.status_code == 200
+        assert response.json()["total"] == 5
+        assert response.json()["items"] == [{"id": "central-only", "username": "central", "name": "Central"}]
+    finally:
+        main.app.dependency_overrides.pop(admin.require_admin)

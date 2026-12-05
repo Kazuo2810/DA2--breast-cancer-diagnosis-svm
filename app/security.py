@@ -62,7 +62,7 @@ def current_user(request: Request) -> dict:
         raise HTTPException(403, "Tài khoản chưa được kích hoạt trong Healthcare.")
     return {
         "id": row["id"], "username": row["username"], "name": row["display_name"],
-        "role": row["role"], "idp_is_admin": bool(claims.get("is_admin", False)),
+        "role": row["role"], "idp_is_admin": session.get("is_admin", claims.get("is_admin", False)) is True,
         "client_id": claims["client_id"], "scope": scopes,
     }
 

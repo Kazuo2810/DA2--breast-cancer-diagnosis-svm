@@ -189,6 +189,54 @@ $("delete-all-predictions").onclick = async () => {
  }
 };
 
+let directoryRevision = 0;
+let directoryPage = 1;
+let healthcareRoles = new Map();
+
+async function loadDirectory(page = 1) {
+  if (currentUser.idp_is_admin !== true) {
+    $("directory-status").textContent = "Cần quyền quản trị Shared Auth để xem danh bạ tập trung.";
+    return;
+  }
+  const revision = ++directoryRevision;
+  $("directory-form").hidden = false;
+  $("directory-prev").disabled = true;
+  $("directory-next").disabled = true;
+  $("directory-status").textContent = "Đang tải danh bạ…";
+  const params = new URLSearchParams({page, search: $("directory-form").elements.search.value});
+  try {
+    const data = await api("/api/admin/directory?" + params);
+    if (revision !== directoryRevision) return;
+    const body = $("directory-rows");
+    body.replaceChildren();
+    for (const account of data.items) {
+      const row = body.insertRow();
+      row.insertCell().textContent = account.username ?? "—";
+      row.insertCell().textContent = account.name ?? "—";
+      const role = healthcareRoles.get(account.id);
+      row.insertCell().textContent = ({admin: "Quản trị", staff: "Nhân viên", patient: "Bệnh nhân"})[role]
+        || "Chưa đăng nhập DA2";
+    }
+    $("directory-table").hidden = false;
+    $("directory-pagination").hidden = false;
+    directoryPage = data.page;
+    const pages = Math.max(1, Math.ceil(data.total / data.size));
+    $("directory-page").textContent = "Trang " + directoryPage + " / " + pages;
+    $("directory-prev").disabled = directoryPage <= 1;
+    $("directory-next").disabled = directoryPage >= pages;
+    $("directory-status").textContent = data.total + " tài khoản Shared Auth";
+  } catch (error) {
+    if (revision === directoryRevision) $("directory-status").textContent = error.message;
+  }
+}
+
+$("directory-form").onsubmit = event => {
+  event.preventDefault();
+  loadDirectory();
+};
+$("directory-prev").onclick = () => loadDirectory(directoryPage - 1);
+$("directory-next").onclick = () => loadDirectory(directoryPage + 1);
+
 async function loadAdmin() {
   if (currentUser.idp_is_admin && currentUser.role !== "admin") {
     $("bootstrap-box").classList.remove("hidden");
@@ -201,6 +249,8 @@ async function loadAdmin() {
     api("/api/admin/staff"),
   ]);
   const accounts = u.items || [];
+  healthcareRoles = new Map(accounts.map(account => [account.id, account.role]));
+  void loadDirectory(directoryPage);
   const admins = accounts.filter(account => account.role === "admin").length;
   window.dispatchEvent(new CustomEvent("admin:accounts", {
     detail: {total: accounts.length, admins, members: accounts.length - admins},

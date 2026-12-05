@@ -1,13 +1,16 @@
 import uuid
+
+import httpx
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Annotated
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, StrictBool
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select, insert, update, and_, func, or_
 from ..database import engine, app_users, staff_profiles, patient_profiles, staff_patient_assignments, patient_records, prediction_history, audit_logs
 from ..schemas import RoleUpdate, AssignmentCreate, StaffUpdate
-from ..security import require_admin
+from ..security import ACCESS_COOKIE, require_admin
+from ..idp import AUTH_SERVICE_URL, client_headers
 from ..audit import record
 from .history import _delete_model_history_rows
 
@@ -21,6 +24,33 @@ def list_users(user=Depends(require_admin)):
     with engine.connect() as con:
         rows = con.execute(select(app_users).order_by(app_users.c.created_at.desc())).mappings().all()
     return {"items": [dict(r) for r in rows]}
+
+
+@router.get("/directory")
+async def shared_user_directory(request: Request, search: str = Query("", max_length=80),
+                                page: int = Query(1, ge=1),
+                                size: int = Query(20, ge=1, le=100),
+                                user=Depends(require_admin)):
+    if user.get("idp_is_admin") is not True:
+        raise HTTPException(403, "Cần quyền quản trị Shared Auth để xem danh bạ tập trung.")
+    headers = {**client_headers(), "X-Session-Token": request.cookies[ACCESS_COOKIE]}
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=4.0)) as client:
+            response = await client.get(AUTH_SERVICE_URL + "/api/admin/users", headers=headers,
+                                        params={"search": search.strip(), "page": page, "size": size})
+        if response.status_code in (401, 403):
+            raise HTTPException(response.status_code, "Shared Auth từ chối truy cập danh bạ.")
+        if not response.is_success:
+            raise HTTPException(502, "Shared Auth chưa trả về danh bạ.")
+        payload = response.json()
+        if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
+            raise ValueError("Invalid directory response")
+        allowed = ("id", "username", "name", "created_at", "is_admin")
+        items = [{key: item[key] for key in allowed if key in item}
+                 for item in payload["items"] if isinstance(item, dict)]
+        return {"items": items, "total": int(payload.get("total", len(items))), "page": page, "size": size}
+    except (ValueError, TypeError, httpx.RequestError):
+        raise HTTPException(502, "Không thể đọc danh bạ Shared Auth.") from None
 
 
 @router.patch("/users/{target_user_id}/role")

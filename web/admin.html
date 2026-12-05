@@ -6,7 +6,7 @@
     <title>Quản trị · DA2</title>
     <script src="/static/js/admin-appearance.js?v=1"></script>
 <link rel="stylesheet" href="/static/css/admin.css?v=layout-3" />
-    <script src="/static/js/admin.js?v=history-actions-5" defer></script>
+    <script src="/static/js/admin.js?v=shared-auth-6" defer></script>
   </head>
 <body data-project="DA2">
 <div class="admin-shell">
@@ -39,7 +39,24 @@
       </div>
       <div id="admin-workspace" hidden>
         <section id="accounts">
-          <h2>Tài khoản ứng dụng</h2>
+          <h2>Tài khoản Shared Auth</h2>
+          <p id="directory-status" role="status"></p>
+          <form id="directory-form" hidden>
+            <label>Tìm tài khoản <input name="search" maxlength="80" type="search"></label>
+            <button>Tìm</button>
+          </form>
+          <div class="table-wrap" id="directory-table" hidden>
+            <table><thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò Healthcare</th></tr></thead>
+            <tbody id="directory-rows"></tbody></table>
+          </div>
+          <div class="pagination" id="directory-pagination" hidden>
+            <button id="directory-prev" type="button" disabled>← Trước</button>
+            <span id="directory-page"></span>
+            <button id="directory-next" type="button" disabled>Sau →</button>
+          </div>
+        </section>
+        <section aria-labelledby="healthcare-users-title">
+          <h2 id="healthcare-users-title">Tài khoản đã vào Healthcare</h2>
    <div class="admin-metrics" hidden>
     <div class="admin-metric"><span class="metric-icon" aria-hidden="true">Σ</span><span>Tổng số tài khoản<strong data-metric="total">—</strong></span></div>
     <div class="admin-metric"><span class="metric-icon" aria-hidden="true">Q</span><span>Quản trị viên<strong data-metric="admins">—</strong></span></div>
@@ -125,5 +142,6 @@
       </div>
  </main>
 </div>
+<script defer src="/static/js/session-watch.js?v=1" data-session-url="/api/me" data-admin-page></script>
 </body>
 </html>

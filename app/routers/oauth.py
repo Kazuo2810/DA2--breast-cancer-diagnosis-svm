@@ -42,7 +42,7 @@ def login():
 
 
 @router.get("/oauth/login")
-def oauth_login():
+def oauth_login(sso: bool = False):
     _check_config()
     state = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(48)
@@ -56,7 +56,12 @@ def oauth_login():
         "code_challenge": challenge,
         "code_challenge_method": "S256",
     }
+    if sso:
+        params["prompt"] = "none"
     response = RedirectResponse(IDP_URL + "/oauth/authorize?" + urlencode(params), status_code=303)
+    response.headers["Cache-Control"] = "no-store"
+    if sso:
+        response.set_cookie("admin_sso_probe", "1", max_age=45, secure=COOKIE_SECURE, samesite="lax", path="/")
     response.headers["Cache-Control"] = "no-store"
     response.set_cookie(STATE_COOKIE, state, max_age=300, **_cookie_options())
     response.set_cookie(VERIFIER_COOKIE, verifier, max_age=300, **_cookie_options())
@@ -68,6 +73,13 @@ async def oauth_callback(request: Request):
     _check_config()
     code = request.query_params.get("code", "")
     state = request.query_params.get("state", "")
+    expected_probe = request.cookies.get(STATE_COOKIE, "")
+    if (request.query_params.get("error") == "login_required" and request.cookies.get("admin_sso_probe")
+            and state and expected_probe and hmac.compare_digest(state, expected_probe)):
+        response = RedirectResponse("/", status_code=303, headers={"Cache-Control": "no-store"})
+        for cookie in (STATE_COOKIE, VERIFIER_COOKIE):
+            response.delete_cookie(cookie, path="/")
+        return response
     if not code and request.cookies.get(LOGOUT_STATE_COOKIE):
         expected = request.cookies.get(LOGOUT_STATE_COOKIE, "")
         if not state or not hmac.compare_digest(state, expected):
