@@ -26,7 +26,9 @@ $("home-brand").onclick = () => {
   if (smallScreen.matches) setSidebarExpanded(false);
   window.scrollTo({top: 0, behavior: "instant"});
  } else {
-  $("username").focus();
+  const title = $("da2-intro-title");
+  if (title) title.focus({preventScroll: true});
+  window.scrollTo({top: 0, behavior: "instant"});
  }
 };
 smallScreen.addEventListener("change", event => setSidebarExpanded(!event.matches));
