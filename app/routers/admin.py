@@ -1,11 +1,16 @@
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
+from typing import Annotated
+
+from pydantic import BeforeValidator
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, insert, update, and_, func, or_
 from ..database import engine, app_users, staff_profiles, patient_profiles, staff_patient_assignments, patient_records, prediction_history, audit_logs
 from ..schemas import RoleUpdate, AssignmentCreate, StaffUpdate
 from ..security import require_admin
 from ..audit import record
+
+AdminDate = Annotated[date | None, BeforeValidator(lambda value: None if value == '' else value)]
 
 router = APIRouter(prefix="/api/admin", tags=["Quản trị"])
 
@@ -114,8 +119,8 @@ def deactivate_assignment(assignment_id: str, user=Depends(require_admin)):
 @router.get("/predictions")
 def list_account_predictions(
     account: str = Query("", max_length=100),
-    start: date | None = None,
-    end: date | None = None,
+    start: AdminDate = None,
+    end: AdminDate = None,
     page: int = Query(1, ge=1, le=100000),
     size: int = Query(20, ge=1, le=100),
     user=Depends(require_admin),

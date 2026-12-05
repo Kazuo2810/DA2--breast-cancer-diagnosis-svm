@@ -96,7 +96,9 @@ async function loadPredictions(page = 1) {
 
 $("prediction-filters").onsubmit = event => {
   event.preventDefault();
-  predictions.params = new URLSearchParams(new FormData(event.currentTarget));
+  predictions.params = new URLSearchParams(
+    [...new FormData(event.currentTarget)].filter(([, value]) => value.trim() !== "")
+  );
   loadPredictions();
 };
 $("prediction-prev").onclick = () => loadPredictions(predictions.page - 1);
