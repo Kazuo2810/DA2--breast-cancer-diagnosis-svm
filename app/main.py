@@ -53,6 +53,6 @@ def sample():
 
 @app.get("/", include_in_schema=False)
 def website():
-    return FileResponse(ROOT / "web/index.html")
+    return FileResponse(ROOT / "web/index.html", headers={"Cache-Control": "no-cache"})
 
 app.mount("/static", StaticFiles(directory=ROOT / "web/static"), name="static")
