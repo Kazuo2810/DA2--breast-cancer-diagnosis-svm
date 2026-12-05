@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Quản trị · DA2</title>
     <link rel="stylesheet" href="/static/css/admin.css?v=1" />
-    <script src="/static/js/admin.js?v=1" defer></script>
+    <script src="/static/js/admin.js?v=2" defer></script>
   </head>
   <body>
     <header>
@@ -74,88 +74,31 @@
             </table>
           </div>
         </section>
-        <section>
-          <div class="page-title">
-            <div>
-              <h2>Lịch sử hoạt động</h2>
-              <p class="muted">
-                Theo dõi các thao tác quản trị và thay đổi dữ liệu trong hệ
-                thống.
-              </p>
-            </div>
-            <button class="secondary" id="export-audit-history">
-              Xuất CSV
-            </button>
-          </div>
-          <div class="form-grid audit-filters">
-            <div>
-              <label>Tìm kiếm</label
-              ><input
-                id="audit-search"
-                placeholder="Tài khoản, hành động, dữ liệu..."
-              />
-            </div>
-            <div>
-              <label>Loại hoạt động</label
-              ><select id="audit-action-filter">
-                <option value="">Tất cả hoạt động</option>
-              </select>
-            </div>
-            <div>
-              <label>Từ ngày</label><input id="audit-start" type="date" />
-            </div>
-            <div>
-              <label>Đến ngày</label><input id="audit-end" type="date" />
-            </div>
+        <section aria-labelledby="prediction-title">
+          <h2 id="prediction-title">Lịch sử dự đoán theo tài khoản</h2>
+          <form id="prediction-filters" class="form-grid">
+            <label>Tài khoản <input type="search" name="account" maxlength="100" placeholder="ID, tên đăng nhập hoặc họ tên"></label>
+            <label>Từ ngày <input name="start" type="date"></label>
+            <label>Đến ngày <input name="end" type="date"></label>
+            <button>Lọc lịch sử</button>
+          </form>
+          <p id="prediction-status" role="status"></p>
+          <div class="table-wrap"><table id="prediction-table">
+            <thead><tr>
+              <th><input id="prediction-select-all" type="checkbox" aria-label="Chọn tất cả dự đoán trên trang"></th>
+              <th>Thời gian (VN)</th><th>Tài khoản thực hiện</th><th>Mã hồ sơ</th><th>Mô hình</th><th>Kết quả</th>
+            </tr></thead>
+            <tbody id="prediction-rows"></tbody>
+          </table></div>
+          <div class="pagination">
+            <button id="prediction-prev" type="button" disabled>← Trước</button>
+            <span id="prediction-page"></span>
+            <button id="prediction-next" type="button" disabled>Sau →</button>
           </div>
           <div class="actions">
-            <button id="apply-audit-filter">Lọc lịch sử</button
-            ><button class="secondary" id="reset-audit-filter">Đặt lại</button
-            ><button class="danger" id="delete-selected-audit" disabled>
-              Xóa mục đã chọn
-            </button>
+            <button id="export-predictions" type="button" disabled>Xuất CSV trang này</button>
+            <button id="delete-predictions" type="button" class="danger" disabled>Xóa dự đoán đã chọn</button>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>
-                    <input
-                      type="checkbox"
-                      id="audit-select-all"
-                      aria-label="Chọn tất cả trang này"
-                      style="width: auto"
-                    />
-                  </th>
-                  <th>Thời gian</th>
-                  <th>Tài khoản</th>
-                  <th>Hoạt động</th>
-                  <th>Đối tượng</th>
-                  <th>Chi tiết</th>
-                </tr>
-              </thead>
-              <tbody id="audit-rows"></tbody>
-            </table>
-          </div>
-          <div id="audit-empty" class="empty hidden">
-            Không tìm thấy hoạt động phù hợp.
-          </div>
-          <div class="actions">
-            <button class="secondary" id="audit-prev">Trước</button
-            ><span id="audit-page-info" class="pill">Trang 1</span
-            ><button class="secondary" id="audit-next">Sau</button>
-          </div>
-          <pre
-            id="audit-detail"
-            class="hidden"
-            style="
-              white-space: pre-wrap;
-              overflow-wrap: anywhere;
-              background: var(--iris-soft);
-              padding: 14px;
-              border-radius: 10px;
-            "
-          ></pre>
         </section>
       </div>
     </main>

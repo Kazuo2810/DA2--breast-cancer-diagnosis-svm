@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, insert, update, and_
+from datetime import date, datetime, time, timedelta, timezone
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select, insert, update, and_, func, or_
 from ..database import engine, app_users, staff_profiles, patient_profiles, staff_patient_assignments, patient_records, prediction_history, audit_logs
 from ..schemas import RoleUpdate, AssignmentCreate, StaffUpdate
 from ..security import require_admin
@@ -109,6 +109,40 @@ def deactivate_assignment(assignment_id: str, user=Depends(require_admin)):
             raise HTTPException(404, "Không tìm thấy phân công.")
     record(user["id"], "assignment_deactivated", "assignment", assignment_id)
     return {"message": "Đã ngừng phân công."}
+
+
+@router.get("/predictions")
+def list_account_predictions(
+    account: str = Query("", max_length=100),
+    start: date | None = None,
+    end: date | None = None,
+    page: int = Query(1, ge=1, le=100000),
+    size: int = Query(20, ge=1, le=100),
+    user=Depends(require_admin),
+):
+    if start and end and start > end:
+        raise HTTPException(422, "Từ ngày phải trước hoặc bằng đến ngày.")
+    history = prediction_history.c
+    accounts = app_users.c
+    query = (
+        select(history.id, history.created_at, history.created_by, accounts.username,
+               patient_profiles.c.patient_code, history.model_name, history.predicted_label)
+        .join(app_users, accounts.id == history.created_by)
+        .join(patient_profiles, patient_profiles.c.id == history.patient_id)
+    )
+    if term := account.strip():
+        query = query.where(or_(accounts.id == term, accounts.username.icontains(term, autoescape=True),
+                                accounts.display_name.icontains(term, autoescape=True)))
+    vietnam = timezone(timedelta(hours=7))
+    if start:
+        query = query.where(history.created_at >= datetime.combine(start, time.min, vietnam).astimezone(timezone.utc))
+    if end:
+        query = query.where(history.created_at <= datetime.combine(end, time.max, vietnam).astimezone(timezone.utc))
+    with engine.connect() as con:
+        total = con.execute(select(func.count()).select_from(query.subquery())).scalar_one()
+        rows = con.execute(query.order_by(history.created_at.desc(), history.id.desc())
+                           .limit(size).offset((page - 1) * size)).mappings()
+        return {"items": [dict(row) for row in rows], "total": total, "page": page, "size": size}
 
 
 @router.get("/audit-logs")

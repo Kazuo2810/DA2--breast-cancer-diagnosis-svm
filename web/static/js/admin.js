@@ -30,264 +30,117 @@ async function api(url, method = "GET", body) {
   return data;
 }
 
-let auditLogs = [],
-  auditUsers = {},
-  auditPage = 1;
-const AUDIT_PAGE_SIZE = 10;
-function auditActionName(v) {
-  const names = {
-    login: "Đăng nhập",
-    logout: "Đăng xuất",
-    user_role_changed: "Thay đổi vai trò",
-    staff_profile_updated: "Cập nhật nhân viên",
-    patient_assigned: "Phân công bệnh nhân",
-    assignment_deactivated: "Ngừng phân công",
-    patient_account_linked: "Liên kết tài khoản bệnh nhân",
-    prediction_deleted: "Xóa lịch sử dự đoán",
-    prediction_bulk_deleted: "Xóa nhiều lịch sử dự đoán",
-    bootstrap_admin: "Khởi tạo Admin Healthcare",
-    audit_logs_deleted: "Xóa nhiều mục lịch sử hoạt động",
-  };
-  return names[v] || String(v || "Hoạt động").replaceAll("_", " ");
+const predictions = {page: 1, request: 0, items: [], params: new URLSearchParams()};
+let deletingPredictions = false;
+const predictionChecks = () => [...$("prediction-rows").querySelectorAll("input[type=checkbox]")];
+const vietnamTime = new Intl.DateTimeFormat("vi-VN", {dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh"});
+
+function predictionCells(item) {
+  const time = item.created_at;
+  const date = time ? new Date(/(?:Z|[+-]\d{2}:\d{2})$/.test(time) ? time : time + "Z") : null;
+  const labels = {benign: "Lành tính", malignant: "Ác tính"};
+  return [date && Number.isFinite(+date) ? vietnamTime.format(date) : "—",
+          item.username, item.patient_code, item.model_name,
+          labels[item.predicted_label] || item.predicted_label];
 }
-function renderAuditHistory() {
-  const q = ($("audit-search")?.value || "").trim().toLowerCase(),
-    action = $("audit-action-filter")?.value || "",
-    start = $("audit-start")?.value || "",
-    end = $("audit-end")?.value || "";
-  const filtered = auditLogs.filter((x) => {
-    const actor = auditUsers[x.actor_id] || x.actor_id || "Hệ thống",
-      hay = [
-        actor,
-        x.action,
-        x.resource_type,
-        x.resource_id,
-        JSON.stringify(x.metadata || {}),
-      ]
-        .join(" ")
-        .toLowerCase(),
-      day = String(x.created_at || "").slice(0, 10);
-    return (
-      (!q || hay.includes(q)) &&
-      (!action || x.action === action) &&
-      (!start || day >= start) &&
-      (!end || day <= end)
-    );
-  });
-  const totalPages = Math.max(1, Math.ceil(filtered.length / AUDIT_PAGE_SIZE));
-  auditPage = Math.min(auditPage, totalPages);
-  const pageRows = filtered.slice(
-      (auditPage - 1) * AUDIT_PAGE_SIZE,
-      auditPage * AUDIT_PAGE_SIZE,
-    ),
-    body = $("audit-rows");
+
+function syncPredictionSelection() {
+  const checks = predictionChecks();
+  const count = checks.filter(check => check.checked).length;
+  const all = $("prediction-select-all");
+  all.checked = checks.length > 0 && count === checks.length;
+  all.indeterminate = count > 0 && count < checks.length;
+  all.disabled = deletingPredictions || !checks.length;
+  $("delete-predictions").disabled = deletingPredictions || !count;
+  $("export-predictions").disabled = !predictions.items.length;
+  for (const check of checks) check.disabled = deletingPredictions;
+}
+
+async function loadPredictions(page = 1) {
+  const revision = ++predictions.request;
+  const params = new URLSearchParams(predictions.params);
+  params.set("page", page);
+  predictions.items = [];
+  const body = $("prediction-rows");
   body.replaceChildren();
-  pageRows.forEach((x) => {
-    const tr = document.createElement("tr"),
-      checkCell = document.createElement("td"),
-      check = document.createElement("input");
-    check.type = "checkbox";
-    check.className = "audit-row-check";
-    check.value = x.id;
-    check.style.width = "auto";
-    checkCell.append(check);
-    tr.append(checkCell);
-    const actor = auditUsers[x.actor_id] || x.actor_id || "Hệ thống";
-    const vals = [
-      String(x.created_at || "")
-        .replace("T", " ")
-        .slice(0, 19),
-      actor,
-      auditActionName(x.action),
-      [x.resource_type, x.resource_id].filter(Boolean).join(" · ") || "—",
-    ];
-    vals.forEach((v) => {
-      const td = document.createElement("td");
-      td.textContent = v;
-      tr.append(td);
-    });
-    const td = document.createElement("td"),
-      b = document.createElement("button");
-    b.className = "secondary";
-    b.textContent = "Xem";
-    b.onclick = () => {
-      const detail = $("audit-detail");
-      detail.textContent = JSON.stringify(
-        {
-          nguoi_thuc_hien: actor,
-          hanh_dong: auditActionName(x.action),
-          doi_tuong: x.resource_type,
-          ma_doi_tuong: x.resource_id,
-          thoi_gian: x.created_at,
-          chi_tiet: x.metadata || {},
-        },
-        null,
-        2,
-      );
-      detail.classList.remove("hidden");
-    };
-    td.append(b);
-    tr.append(td);
-    body.append(tr);
-  });
-  $("audit-empty").classList.toggle("hidden", filtered.length > 0);
-  $("audit-page-info").textContent =
-    "Trang " +
-    auditPage +
-    " / " +
-    totalPages +
-    " · " +
-    filtered.length +
-    " hoạt động";
-  $("audit-prev").disabled = auditPage <= 1;
-  $("audit-next").disabled = auditPage >= totalPages;
-  $("audit-select-all").checked = false;
-  updateAuditDeleteButton();
-  const sel = $("audit-action-filter");
-  if (sel && !sel.dataset.ready) {
-    [...new Set(auditLogs.map((x) => x.action).filter(Boolean))]
-      .sort()
-      .forEach((v) => sel.add(new Option(auditActionName(v), v)));
-    sel.dataset.ready = "1";
-  }
-}
-function updateAuditDeleteButton() {
-  const n = document.querySelectorAll(".audit-row-check:checked").length;
-  $("delete-selected-audit").disabled = n === 0;
-  $("delete-selected-audit").textContent = n
-    ? "Xóa " + n + " mục đã chọn"
-    : "Xóa mục đã chọn";
-}
-$("audit-select-all").onchange = () => {
-  document
-    .querySelectorAll(".audit-row-check")
-    .forEach((c) => (c.checked = $("audit-select-all").checked));
-  updateAuditDeleteButton();
-};
-$("audit-rows").addEventListener("change", (e) => {
-  if (e.target.classList.contains("audit-row-check")) {
-    const checks = [...document.querySelectorAll(".audit-row-check")];
-    $("audit-select-all").checked =
-      checks.length > 0 && checks.every((c) => c.checked);
-    updateAuditDeleteButton();
-  }
-});
-$("delete-selected-audit").onclick = async () => {
-  const ids = [...document.querySelectorAll(".audit-row-check:checked")].map(
-    (c) => c.value,
-  );
-  if (!ids.length) return;
-  if (
-    !confirm(
-      "Bạn có chắc muốn xóa " +
-        ids.length +
-        " mục lịch sử đã chọn? Thao tác này không thể hoàn tác.",
-    )
-  )
-    return;
-  const b = $("delete-selected-audit");
-  b.disabled = true;
+  $("prediction-status").textContent = "Đang tải dự đoán…";
+  $("prediction-page").textContent = "";
+  $("prediction-prev").disabled = true;
+  $("prediction-next").disabled = true;
+  syncPredictionSelection();
   try {
-    const result = await api("/api/admin/audit-logs", "DELETE", { ids });
-    notify(result.message || "Đã xóa lịch sử.");
-    $("audit-detail").classList.add("hidden");
-    const logs = await api("/api/admin/audit-logs?limit=500");
-    auditLogs = logs.items || [];
-    auditPage = 1;
-    renderAuditHistory();
-  } catch (e) {
-    notify(e.message);
-    updateAuditDeleteButton();
+    const data = await api("/api/admin/predictions?" + params);
+    if (revision !== predictions.request) return;
+    const pages = Math.max(1, Math.ceil(data.total / data.size));
+    if (page > pages) return loadPredictions(pages);
+    predictions.page = page;
+    predictions.items = data.items;
+    for (const item of data.items) {
+      const row = body.insertRow();
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.value = item.id;
+      check.setAttribute("aria-label", "Chọn dự đoán " + item.id);
+      row.insertCell().append(check);
+      for (const value of predictionCells(item)) row.insertCell().textContent = value ?? "—";
+    }
+    $("prediction-status").textContent = data.total ? data.total + " lượt dự đoán" : "Chưa có dự đoán phù hợp.";
+    $("prediction-page").textContent = "Trang " + page + " / " + pages;
+    $("prediction-prev").disabled = page <= 1;
+    $("prediction-next").disabled = page >= pages;
+    syncPredictionSelection();
+  } catch (error) {
+    if (revision === predictions.request) $("prediction-status").textContent = error.message;
+  }
+}
+
+$("prediction-filters").onsubmit = event => {
+  event.preventDefault();
+  predictions.params = new URLSearchParams(new FormData(event.currentTarget));
+  loadPredictions();
+};
+$("prediction-prev").onclick = () => loadPredictions(predictions.page - 1);
+$("prediction-next").onclick = () => loadPredictions(predictions.page + 1);
+$("prediction-rows").onchange = syncPredictionSelection;
+$("prediction-select-all").onchange = event => {
+  for (const check of predictionChecks()) check.checked = event.currentTarget.checked;
+  syncPredictionSelection();
+};
+
+$("delete-predictions").onclick = async () => {
+  const ids = predictionChecks().filter(check => check.checked).map(check => check.value);
+  if (deletingPredictions || !ids.length || !confirm("Xóa " + ids.length + " lượt dự đoán đã chọn?")) return;
+  deletingPredictions = true;
+  syncPredictionSelection();
+  try {
+    const result = await api("/api/history/bulk-delete", "POST", {ids});
+    notify("Đã xóa " + result.deleted + " lượt dự đoán.");
+    await loadPredictions(predictions.page);
+  } catch (error) {
+    notify(error.message);
+  } finally {
+    deletingPredictions = false;
+    syncPredictionSelection();
   }
 };
-["audit-search", "audit-action-filter", "audit-start", "audit-end"].forEach(
-  (id) => {
-    const el = $(id);
-    if (el)
-      el.addEventListener(id === "audit-search" ? "input" : "change", () => {
-        auditPage = 1;
-        renderAuditHistory();
-      });
-  },
-);
-$("apply-audit-filter").onclick = () => {
-  auditPage = 1;
-  renderAuditHistory();
+
+$("export-predictions").onclick = () => {
+  const csvCell = value => {
+    const text = String(value ?? "");
+    const safe = /^[\s]*[=+@-]/.test(text) ? "'" + text : text;
+    return '"' + safe.replaceAll('"', '""') + '"';
+  };
+  const rows = [["Thời gian (VN)", "Tài khoản", "Mã hồ sơ", "Mô hình", "Kết quả"],
+                ...predictions.items.map(predictionCells)];
+  const blob = new Blob(["\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n")],
+                        {type: "text/csv;charset=utf-8"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "da2-lich-su-du-doan.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
-$("reset-audit-filter").onclick = () => {
-  ["audit-search", "audit-start", "audit-end"].forEach(
-    (id) => ($(id).value = ""),
-  );
-  $("audit-action-filter").value = "";
-  auditPage = 1;
-  renderAuditHistory();
-  $("audit-detail").classList.add("hidden");
-};
-$("audit-prev").onclick = () => {
-  auditPage = Math.max(1, auditPage - 1);
-  renderAuditHistory();
-};
-$("audit-next").onclick = () => {
-  auditPage++;
-  renderAuditHistory();
-};
-$("export-audit-history").onclick = () => {
-  const q = ($("audit-search").value || "").trim().toLowerCase(),
-    action = $("audit-action-filter").value,
-    start = $("audit-start").value,
-    end = $("audit-end").value;
-  const rows = auditLogs.filter((x) => {
-    const actor = auditUsers[x.actor_id] || x.actor_id || "Hệ thống",
-      hay = [
-        actor,
-        x.action,
-        x.resource_type,
-        x.resource_id,
-        JSON.stringify(x.metadata || {}),
-      ]
-        .join(" ")
-        .toLowerCase(),
-      day = String(x.created_at || "").slice(0, 10);
-    return (
-      (!q || hay.includes(q)) &&
-      (!action || x.action === action) &&
-      (!start || day >= start) &&
-      (!end || day <= end)
-    );
-  });
-  const cols = [
-    "created_at",
-    "actor",
-    "action",
-    "resource_type",
-    "resource_id",
-    "metadata",
-  ];
-  const quote = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  const lines = [
-    cols.join(","),
-    ...rows.map((x) =>
-      [
-        x.created_at,
-        auditUsers[x.actor_id] || x.actor_id,
-        auditActionName(x.action),
-        x.resource_type,
-        x.resource_id,
-        JSON.stringify(x.metadata || {}),
-      ]
-        .map(quote)
-        .join(","),
-    ),
-  ];
-  const blob = new Blob(["\\ufeff" + lines.join("\\n")], {
-      type: "text/csv;charset=utf-8",
-    }),
-    a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "lich_su_hoat_dong.csv";
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
+
 async function loadAdmin() {
   if (currentUser.idp_is_admin && currentUser.role !== "admin") {
     $("bootstrap-box").classList.remove("hidden");
@@ -367,12 +220,7 @@ async function loadAdmin() {
     tr.append(td);
     ar.append(tr);
   });
-  const logs = await api("/api/admin/audit-logs?limit=500");
-  auditLogs = logs.items || [];
-  auditUsers = Object.fromEntries(
-    (u.items || []).map((x) => [x.id, x.username]),
-  );
-  renderAuditHistory();
+
 }
 $("create-assignment").onclick = async () => {
   try {
@@ -402,6 +250,7 @@ async function initAdmin() {
     currentUser = session.user;
     csrf = session.csrf;
     $("admin-workspace").hidden = currentUser.role !== "admin";
+    if (currentUser.role === "admin") void loadPredictions();
     await loadAdmin();
   } catch (error) {
     notify(error.message);

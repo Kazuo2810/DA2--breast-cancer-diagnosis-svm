@@ -141,6 +141,12 @@ def test_patient_staff_admin_assignment_and_isolation(client, fake_idp):
     history_id = history_response.json()["items"][0]["id"]
     # Admin xóa lịch sử tổng hợp; bốn bảng riêng phải được xóa cùng transaction.
     admin_session = login(client, "root_admin")
+    records = client.get("/api/admin/predictions", params={"account": "staff_a"})
+    assert records.status_code == 200
+    assert records.json()["total"] == 1
+    assert records.json()["items"][0]["id"] == history_id
+    assert records.json()["items"][0]["username"] == "staff_a"
+    assert client.get("/api/admin/predictions", params={"account": "root_admin"}).json()["total"] == 0
     deleted = client.post("/api/history/bulk-delete", json={"ids": [history_id]}, headers=headers(admin_session))
     assert deleted.status_code == 200, deleted.text
     with database.engine.connect() as con:
