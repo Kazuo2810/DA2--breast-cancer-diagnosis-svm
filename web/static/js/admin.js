@@ -152,6 +152,11 @@ async function loadAdmin() {
     api("/api/patients"),
     api("/api/admin/staff"),
   ]);
+  const accounts = u.items || [];
+  const admins = accounts.filter(account => account.role === "admin").length;
+  window.dispatchEvent(new CustomEvent("admin:accounts", {
+    detail: {total: accounts.length, admins, members: accounts.length - admins},
+  }));
   const users = $("user-rows");
   users.replaceChildren();
   (u.items || []).forEach((x) => {
