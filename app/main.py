@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from .database import init_db
 from .security import current_user, require_admin
 from .wdbc import load_models
-from .routers import auth, oauth, admin, patients, predictions, history, models, exports, dashboard, analytics
+from .routers import auth, oauth, admin, patients, predictions, history, models, exports, dashboard, analytics, assignments
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -33,6 +33,7 @@ app.include_router(dashboard.router)
 app.include_router(analytics.router)
 app.include_router(patients.router)
 app.include_router(admin.router)
+app.include_router(assignments.router)
 app.include_router(predictions.router)
 app.include_router(history.router)
 app.include_router(models.router)

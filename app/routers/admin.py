@@ -13,6 +13,7 @@ from ..security import ACCESS_COOKIE, require_admin
 from ..idp import AUTH_SERVICE_URL, client_headers
 from ..audit import record
 from .history import _delete_model_history_rows
+from .assignments import list_visible_assignments
 
 AdminDate = Annotated[date | None, BeforeValidator(lambda value: None if value == '' else value)]
 
@@ -102,16 +103,7 @@ def update_staff(staff_id: str, payload: StaffUpdate, user=Depends(require_admin
 
 @router.get("/assignments")
 def list_assignments(user=Depends(require_admin)):
-    q = select(
-        staff_patient_assignments,
-        staff_profiles.c.full_name.label("staff_name"),
-        patient_profiles.c.patient_code,
-        patient_profiles.c.full_name.label("patient_name"),
-    ).join(staff_profiles, staff_profiles.c.id == staff_patient_assignments.c.staff_id)
-    q = q.join(patient_profiles, patient_profiles.c.id == staff_patient_assignments.c.patient_id)
-    with engine.connect() as con:
-        rows = con.execute(q.order_by(staff_patient_assignments.c.assigned_at.desc())).mappings().all()
-    return {"items": [dict(r) for r in rows]}
+    return list_visible_assignments(user)
 
 
 @router.post("/assignments", status_code=201)
@@ -125,7 +117,7 @@ def create_assignment(payload: AssignmentCreate, user=Depends(require_admin)):
             staff_patient_assignments.c.staff_id == staff_id,
             staff_patient_assignments.c.patient_id == payload.patient_id)).mappings().first()
         if existing:
-            con.execute(update(staff_patient_assignments).where(staff_patient_assignments.c.id == existing["id"]).values(status="active", assigned_by=user["id"], assigned_at=datetime.now(timezone.utc)))
+            con.execute(update(staff_patient_assignments).where(staff_patient_assignments.c.id == existing["id"]).values(status="active", completed_at=None, assigned_by=user["id"], assigned_at=datetime.now(timezone.utc)))
             assignment_id = existing["id"]
         else:
             assignment_id = str(uuid.uuid4())
@@ -140,7 +132,7 @@ def create_assignment(payload: AssignmentCreate, user=Depends(require_admin)):
 def deactivate_assignment(assignment_id: str, user=Depends(require_admin)):
     with engine.begin() as con:
         result = con.execute(update(staff_patient_assignments).where(
-            staff_patient_assignments.c.id == assignment_id).values(status="inactive"))
+            staff_patient_assignments.c.id == assignment_id).values(status="inactive", completed_at=None))
         if not result.rowcount:
             raise HTTPException(404, "Không tìm thấy phân công.")
     record(user["id"], "assignment_deactivated", "assignment", assignment_id)

@@ -168,8 +168,29 @@ def test_patient_staff_admin_assignment_and_isolation(client, fake_idp):
         for table in database.MODEL_HISTORY_TABLES.values():
             assert con.execute(select(func.count()).select_from(table)).scalar_one() == 0
 
+    assignment_id = assigned.json()["id"]
+    assignment_url = f"/api/assignments/{assignment_id}"
+    staff_login = login(client, "staff_a")
+    assert client.get("/api/assignments").json()["items"][0]["status"] == "active"
+    assert client.delete(assignment_url, headers=headers(staff_login)).status_code == 403
+    assert client.patch(assignment_url + "/complete", headers=headers(staff_login)).status_code == 200
+    assert client.get("/api/assignments").json()["items"][0]["status"] == "completed"
+    assert client.get(f"/api/patients/{p_a['id']}").status_code == 404
+
+    admin_session = login(client, "root_admin")
+    assert client.get("/api/admin/assignments").json()["items"][0]["status"] == "completed"
+    reassigned = client.post("/api/admin/assignments", json={
+        "staff_user_id": staff_row["id"], "patient_id": p_a["id"],
+    }, headers=headers(admin_session))
+    assert reassigned.json()["id"] == assignment_id
+    assert client.get("/api/assignments").json()["items"][0]["status"] == "active"
+    assert client.delete(assignment_url, headers=headers(admin_session)).status_code == 200
+    assert client.get("/api/admin/assignments").json()["items"] == []
+    assert client.get(f"/api/patients/{p_a['id']}").status_code == 200
+
     # Bệnh nhân B không thể xem hồ sơ hoặc lịch sử của A.
     patient_b_login = login(client, "patient_b")
+    assert client.get("/api/assignments").status_code == 403
     assert client.get(f"/api/patients/{p_a['id']}").status_code == 404
     assert client.get("/api/history").json()["count"] == 0
 

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from sqlalchemy import (
     create_engine, MetaData, Table, Column, String, Boolean, Date, DateTime,
-    Float, Text, ForeignKey, UniqueConstraint, CheckConstraint, Index, JSON, text
+    Float, Text, ForeignKey, UniqueConstraint, CheckConstraint, Index, JSON, inspect, text
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -73,6 +73,7 @@ staff_patient_assignments = Table(
     Column("assigned_by", String(64), ForeignKey(f"{prefix}app_users.id", ondelete="SET NULL"), nullable=True),
     Column("assigned_at", DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)),
     Column("status", String(20), nullable=False, default="active"),
+    Column("completed_at", DateTime(timezone=True), nullable=True),
     UniqueConstraint("staff_id", "patient_id", name="uq_healthcare_staff_patient"),
     CheckConstraint("status IN ('active','inactive')", name="ck_healthcare_assignment_status"),
 )
@@ -142,6 +143,15 @@ def init_db():
         with engine.begin() as con:
             con.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{SCHEMA}"'))
     metadata.create_all(engine)
+    with engine.begin() as con:
+        columns = inspect(con).get_columns(staff_patient_assignments.name, schema=SCHEMA)
+        if any(column["name"] == "completed_at" for column in columns):
+            return
+        if engine.dialect.name == "postgresql":
+            table_name = con.dialect.identifier_preparer.format_table(staff_patient_assignments)
+            con.execute(text(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP WITH TIME ZONE"))
+        elif engine.dialect.name == "sqlite":
+            con.execute(text("ALTER TABLE staff_patient_assignments ADD COLUMN completed_at DATETIME"))
 
 
 def table(name: str):

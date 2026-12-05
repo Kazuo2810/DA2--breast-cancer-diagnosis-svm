@@ -296,34 +296,9 @@ async function loadAdmin() {
   (p.items || []).forEach((x) =>
     patSel.add(new Option(x.patient_code + " · " + x.full_name, x.id)),
   );
-  const ar = $("assignment-rows");
-  ar.replaceChildren();
-  (a.items || []).forEach((x) => {
-    const tr = document.createElement("tr");
-    [x.staff_name, x.patient_code, x.patient_name, x.status].forEach((v) => {
-      const td = document.createElement("td");
-      td.textContent = v;
-      tr.append(td);
-    });
-    const td = document.createElement("td");
-    if (x.status === "active") {
-      const b = document.createElement("button");
-      b.className = "danger";
-      b.textContent = "Ngừng";
-      b.onclick = async () => {
-        try {
-          await api("/api/admin/assignments/" + x.id, "DELETE");
-          await loadAdmin();
-        } catch (e) {
-          notify(e.message);
-        }
-      };
-      td.append(b);
-    }
-    tr.append(td);
-    ar.append(tr);
+  renderAssignments($("assignment-rows"), a.items || [], {
+    role: currentUser.role, api, reload: loadAdmin, notify, canDeactivate: true,
   });
-
 }
 $("create-assignment").onclick = async () => {
   try {
