@@ -2,10 +2,11 @@
 from contextlib import asynccontextmanager
 import json
 from pathlib import Path
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from .database import init_db
+from .security import current_user, require_admin
 from .wdbc import load_models
 from .routers import auth, oauth, admin, patients, predictions, history, models, exports, dashboard, analytics
 
@@ -54,5 +55,19 @@ def sample():
 @app.get("/", include_in_schema=False)
 def website():
     return FileResponse(ROOT / "web/index.html", headers={"Cache-Control": "no-cache"})
+
+@app.get("/admin", include_in_schema=False)
+def admin_page(request: Request):
+    headers = {"Cache-Control": "private, no-store"}
+    try:
+        user = current_user(request)
+    except HTTPException as exc:
+        if exc.status_code == 401:
+            return RedirectResponse("/login", status_code=303, headers=headers)
+        raise
+    if not user["idp_is_admin"]:
+        require_admin(user)
+    return FileResponse(ROOT / "web/admin.html", headers=headers)
+
 
 app.mount("/static", StaticFiles(directory=ROOT / "web/static"), name="static")
