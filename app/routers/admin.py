@@ -2,13 +2,14 @@ import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Annotated
 
-from pydantic import BeforeValidator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, StrictBool
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, insert, update, and_, func, or_
 from ..database import engine, app_users, staff_profiles, patient_profiles, staff_patient_assignments, patient_records, prediction_history, audit_logs
 from ..schemas import RoleUpdate, AssignmentCreate, StaffUpdate
 from ..security import require_admin
 from ..audit import record
+from .history import _delete_model_history_rows
 
 AdminDate = Annotated[date | None, BeforeValidator(lambda value: None if value == '' else value)]
 
@@ -193,3 +194,24 @@ def link_patient_account(patient_id: str, payload: dict, user=Depends(require_ad
             user_id=target_user_id, updated_at=datetime.now(timezone.utc)))
     record(user["id"], "patient_account_linked", "patient", patient_id, {"user_id": target_user_id})
     return {"message": "Đã liên kết tài khoản bệnh nhân với hồ sơ."}
+
+
+class DeleteAllHistory(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: StrictBool
+
+
+@router.delete("/predictions/all")
+def delete_all_history(data: DeleteAllHistory, user=Depends(require_admin)):
+    if not data.confirm:
+        raise HTTPException(400, "Cần xác nhận xóa toàn bộ lịch sử.")
+    with engine.begin() as con:
+        account_ids = select(app_users.c.id)
+        ids = con.execute(prediction_history.delete()
+                          .where(prediction_history.c.created_by.in_(account_ids))
+                          .returning(prediction_history.c.id)).scalars().all()
+        for offset in range(0, len(ids), 500):
+            _delete_model_history_rows(con, ids[offset:offset + 500])
+    record(user["id"], "prediction_bulk_deleted", "prediction_history", "",
+           {"scope": "all_accounts", "deleted": len(ids)})
+    return {"deleted": len(ids)}

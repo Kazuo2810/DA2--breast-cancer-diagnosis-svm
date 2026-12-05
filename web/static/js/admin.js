@@ -32,6 +32,8 @@ async function api(url, method = "GET", body) {
 
 const predictions = {page: 1, request: 0, items: [], params: new URLSearchParams()};
 let deletingPredictions = false;
+let exportingPredictions = false;
+let predictionsReady = false;
 const predictionChecks = () => [...$("prediction-rows").querySelectorAll("input[type=checkbox]")];
 const vietnamTime = new Intl.DateTimeFormat("vi-VN", {dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh"});
 
@@ -50,9 +52,10 @@ function syncPredictionSelection() {
   const all = $("prediction-select-all");
   all.checked = checks.length > 0 && count === checks.length;
   all.indeterminate = count > 0 && count < checks.length;
-  all.disabled = deletingPredictions || !checks.length;
-  $("delete-predictions").disabled = deletingPredictions || !count;
-  $("export-predictions").disabled = !predictions.items.length;
+  all.disabled = deletingPredictions || exportingPredictions || !checks.length;
+  $("delete-predictions").disabled = deletingPredictions || exportingPredictions || !count;
+  $("export-predictions").disabled = exportingPredictions || deletingPredictions || !predictions.items.length;
+  $("delete-all-predictions").disabled = exportingPredictions || deletingPredictions || !predictionsReady;
   for (const check of checks) check.disabled = deletingPredictions;
 }
 
@@ -61,6 +64,7 @@ async function loadPredictions(page = 1) {
   const params = new URLSearchParams(predictions.params);
   params.set("page", page);
   predictions.items = [];
+  predictionsReady = false;
   const body = $("prediction-rows");
   body.replaceChildren();
   $("prediction-status").textContent = "Đang tải dự đoán…";
@@ -75,6 +79,7 @@ async function loadPredictions(page = 1) {
     if (page > pages) return loadPredictions(pages);
     predictions.page = page;
     predictions.items = data.items;
+    predictionsReady = true;
     for (const item of data.items) {
       const row = body.insertRow();
       const check = document.createElement("input");
@@ -111,7 +116,7 @@ $("prediction-select-all").onchange = event => {
 
 $("delete-predictions").onclick = async () => {
   const ids = predictionChecks().filter(check => check.checked).map(check => check.value);
-  if (deletingPredictions || !ids.length || !confirm("Xóa " + ids.length + " lượt dự đoán đã chọn?")) return;
+  if (deletingPredictions || !ids.length || !confirm("Xóa " + ids.length + " lượt dự đoán đã chọn? Thao tác này không thể hoàn tác.")) return;
   deletingPredictions = true;
   syncPredictionSelection();
   try {
@@ -126,21 +131,62 @@ $("delete-predictions").onclick = async () => {
   }
 };
 
-$("export-predictions").onclick = () => {
-  const csvCell = value => {
-    const text = String(value ?? "");
-    const safe = /^[\s]*[=+@-]/.test(text) ? "'" + text : text;
-    return '"' + safe.replaceAll('"', '""') + '"';
-  };
-  const rows = [["Thời gian (VN)", "Tài khoản", "Mã hồ sơ", "Mô hình", "Kết quả"],
-                ...predictions.items.map(predictionCells)];
-  const blob = new Blob(["\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n")],
-                        {type: "text/csv;charset=utf-8"});
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = "da2-lich-su-du-doan.csv";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+
+function downloadHistoryCsv(filename, rows) {
+ const csvCell = value => {
+  const text = String(value ?? "");
+  const safe = /^\s*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+ };
+ const blob = new Blob(["\uFEFF", rows.map(row => row.map(csvCell).join(",")).join("\r\n")],
+                       {type: "text/csv;charset=utf-8"});
+ const link = document.createElement("a");
+ link.href = URL.createObjectURL(blob);
+ link.download = filename;
+ link.click();
+ setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+$("export-predictions").onclick = async () => {
+ if (exportingPredictions || deletingPredictions || !predictions.items.length ||
+     !confirm("Tải CSV chứa tất cả lượt dự đoán khớp bộ lọc hiện tại?")) return;
+ const params = new URLSearchParams(predictions.params);
+ params.set("size", "100");
+ const rows = [["Thời gian (VN)", "Tài khoản", "Mã hồ sơ", "Mô hình", "Kết quả"]];
+ exportingPredictions = true;
+ syncPredictionSelection();
+ try {
+  for (let page = 1, pages = 1; page <= pages; page++) {
+   params.set("page", page);
+   const result = await api("/api/admin/predictions?" + params);
+   if (page === 1) pages = Math.ceil(result.total / result.size);
+   rows.push(...result.items.map(predictionCells));
+  }
+  if (rows.length > 1) downloadHistoryCsv("da2-lich-su-du-doan.csv", rows);
+  else notify("Không còn lượt dự đoán khớp bộ lọc.");
+ } catch (error) {
+  notify(error.message);
+ } finally {
+  exportingPredictions = false;
+  syncPredictionSelection();
+ }
+};
+
+$("delete-all-predictions").onclick = async () => {
+ if (deletingPredictions || exportingPredictions || !predictionsReady ||
+     !confirm("Xóa toàn bộ lịch sử dự đoán của mọi tài khoản DA2, kể cả ngoài bộ lọc hiện tại? Thao tác này không thể hoàn tác.")) return;
+ deletingPredictions = true;
+ syncPredictionSelection();
+ try {
+  const result = await api("/api/admin/predictions/all", "DELETE", {confirm: true});
+  notify("Đã xóa " + result.deleted + " lượt dự đoán.");
+  await loadPredictions();
+ } catch (error) {
+  notify(error.message);
+ } finally {
+  deletingPredictions = false;
+  syncPredictionSelection();
+ }
 };
 
 async function loadAdmin() {

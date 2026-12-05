@@ -154,6 +154,20 @@ def test_patient_staff_admin_assignment_and_isolation(client, fake_idp):
         for table in database.MODEL_HISTORY_TABLES.values():
             assert con.execute(select(func.count()).select_from(table)).scalar_one() == 0
 
+    pred = client.post(f"/api/patients/{p_a['id']}/predict", json=sample, headers=headers(admin_session))
+    assert pred.status_code == 200, pred.text
+    cancelled = client.request("DELETE", "/api/admin/predictions/all", json={"confirm": False},
+                               headers=headers(admin_session))
+    assert cancelled.status_code == 400
+    assert client.get("/api/admin/predictions").json()["total"] == 1
+    cleared = client.request("DELETE", "/api/admin/predictions/all", json={"confirm": True},
+                             headers=headers(admin_session))
+    assert cleared.json() == {"deleted": 1}
+    with database.engine.connect() as con:
+        assert con.execute(select(func.count()).select_from(database.prediction_history)).scalar_one() == 0
+        for table in database.MODEL_HISTORY_TABLES.values():
+            assert con.execute(select(func.count()).select_from(table)).scalar_one() == 0
+
     # Bệnh nhân B không thể xem hồ sơ hoặc lịch sử của A.
     patient_b_login = login(client, "patient_b")
     assert client.get(f"/api/patients/{p_a['id']}").status_code == 404
