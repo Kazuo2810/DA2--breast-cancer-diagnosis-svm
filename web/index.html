@@ -4,21 +4,50 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Healthcare • Hồ sơ bệnh nhân & WDBC</title>
 <link rel="stylesheet" href="/static/css/style.css?v=sidebar-2">
+<style>
+.da2-intro{width:min(1120px,100% - 40px);margin:clamp(24px,6vw,72px) auto}
+.da2-hero{padding:clamp(24px,6vw,68px);border:1px solid #cde3d3;border-radius:24px;background:linear-gradient(125deg,#fff 20%,#d9eee0)}
+.da2-eyebrow{margin:0 0 16px;color:#236344;font-size:.78rem;font-weight:750;letter-spacing:.07em}
+.da2-hero h1{margin:0;max-width:18ch;color:#12412c;font-size:clamp(2rem,5.6vw,4rem);line-height:1.08}
+.da2-lead{max-width:62ch;margin:20px 0 26px;font-size:clamp(1rem,2vw,1.15rem);line-height:1.65}
+.da2-hero .actions{display:flex;flex-wrap:wrap;gap:10px}
+.da2-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:18px}
+.da2-overview .card{margin:0}
+.da2-overview h2{margin:0;font-size:1.12rem}
+.da2-overview p{margin:.65rem 0 0;line-height:1.55}
+body.dark .da2-hero{border-color:#30454e;background:linear-gradient(125deg,#172831,#204035)}
+body.dark .da2-hero h1{color:#eef8f3}
+body.dark .da2-eyebrow{color:#a5dfc3}
+</style>
 </head>
 <body>
 <header><div class="header-start"><button id="sidebar-toggle" class="header-btn sidebar-trigger hidden" type="button" aria-controls="app-sidebar" aria-expanded="true" aria-label="Thu gọn thanh điều hướng"><span aria-hidden="true">☰</span></button><button id="home-brand" class="brand" type="button" aria-label="Healthcare DA2 – Về trang đầu"><b>◈ HEALTHCARE · DỰ ÁN 2</b><small>Hồ sơ bệnh nhân & phân loại WDBC · Bản học tập</small></button></div><div class="header-actions"><span id="server-status" class="badge">Đang kết nối…</span><div id="header-user-actions" class="header-user-actions hidden"><button id="theme-toggle" class="header-btn theme-btn" type="button" aria-label="Đổi giao diện">☾ <span>Giao diện tối</span></button><button id="account-profile" class="header-btn account-btn" type="button">♙ <span id="account-badge">Tài khoản</span></button><button id="logout" class="header-btn logout-btn" type="button">Đăng xuất</button></div></div></header>
 <div id="notice" class="notice hidden" role="status"></div>
-<section id="auth-screen" class="auth-wrap">
-  <div class="card">
-    <h1>Đăng nhập Healthcare</h1>
-    <p class="muted">Dùng tài khoản Shared Auth để truy cập Healthcare.</p>
+<main id="auth-screen" class="da2-intro" aria-labelledby="da2-intro-title">
+  <section class="da2-hero">
+    <p class="da2-eyebrow">HỌC MÁY NÂNG CAO · WISCONSIN DIAGNOSTIC BREAST CANCER</p>
+    <h1 id="da2-intro-title" tabindex="-1">Healthcare &amp; phân loại WDBC</h1>
+    <p class="da2-lead">Khám phá cách mô hình SVM phân loại mẫu lành tính và ác tính trên bộ dữ liệu WDBC, kết hợp với quy trình quản lý hồ sơ bệnh nhân trong một ứng dụng học tập.</p>
     <form action="/oauth/login" method="get" class="actions">
-      <button type="submit">Đăng nhập bằng Shared Auth</button>
+      <button type="submit">Đăng nhập</button>
       <button type="submit" class="secondary">Đăng ký qua Shared Auth</button>
     </form>
-    <p class="muted">Chọn <strong>Đăng ký</strong> trên trang Shared Auth để tạo tài khoản bệnh nhân. Vai trò nhân viên do quản trị viên Healthcare cấp.</p>
-  </div>
-</section>
+  </section>
+  <section class="da2-overview" aria-label="Chức năng Healthcare">
+    <article class="card">
+      <h2>Hồ sơ bệnh nhân</h2>
+      <p class="muted">Xem và quản lý hồ sơ theo quyền của bệnh nhân, nhân viên hoặc quản trị viên.</p>
+    </article>
+    <article class="card">
+      <h2>Dự đoán với SVM</h2>
+      <p class="muted">Thử các mô hình Linear, RBF, Polynomial và Sigmoid trên dữ liệu WDBC.</p>
+    </article>
+    <article class="card">
+      <h2>Lịch sử dự đoán</h2>
+      <p class="muted">Xem lại kết quả đã lưu theo quyền truy cập của tài khoản.</p>
+    </article>
+  </section>
+</main>
 <div id="app-screen" class="layout hidden">
 <aside id="app-sidebar">
   <nav class="nav" aria-label="Điều hướng Healthcare">
@@ -60,4 +89,4 @@
 </section>
 <section id="page-profile" class="hidden"><div class="page-title"><div><h1>Tài khoản của tôi</h1><div class="muted">Danh tính đăng nhập được quản lý bởi Iris Auth Service.</div></div></div><div class="card"><div class="grid two"><div><label>Tên đăng nhập</label><div id="my-username" class="pill"></div></div><div><label>Vai trò Healthcare</label><div id="my-role" class="pill"></div></div><div><label>Họ tên hiển thị</label><div id="my-name" class="pill"></div></div><div><label>Mã người dùng IdP</label><div id="my-id" class="pill"></div></div></div></div></section>
 </main></div><footer>Trần Duy Phúc – 24CKDL · Dự án 2 · Chỉ phục vụ học tập</footer>
-<script src="/static/js/app.js?v=shared-auth-2" defer></script></body></html>
+<script src="/static/js/app.js?v=healthcare-intro" defer></script></body></html>
