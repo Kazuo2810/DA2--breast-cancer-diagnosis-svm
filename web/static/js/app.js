@@ -22,7 +22,7 @@ function setSidebarExpanded(expanded) {
 sidebarToggle.onclick = () => setSidebarExpanded(!sidebarExpanded);
 $("home-brand").onclick = () => {
  if (currentUser) {
-  navigate("dashboard");
+  navigate("about");
   if (smallScreen.matches) setSidebarExpanded(false);
   window.scrollTo({top: 0, behavior: "instant"});
  } else {
@@ -229,7 +229,7 @@ async function init() {
     const session = await api('/api/me');
     csrf = session.csrf;
     showApp(session.user);
-    navigate('dashboard');
+    navigate('about');
   } catch {
     showAuth();
   }
