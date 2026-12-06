@@ -43,31 +43,43 @@ body.dark .da2-eyebrow{color:#a5dfc3}
     </form>
   </section>
   <div id="da2-intro-details">
+    <section class="card da2-detail">
+      <h2>Mục tiêu dự án</h2>
+      <p>DA2 kết hợp hai phần trong một ứng dụng học tập: mô phỏng quản lý hồ sơ bệnh nhân theo vai trò và thực nghiệm phân loại mẫu WDBC. Người học có thể theo dõi từ lúc nhập một mẫu đến lúc xem kết quả, đối chiếu hiệu năng mô hình và tra lại lịch sử theo hồ sơ.</p>
+    </section>
     <section class="da2-overview" aria-label="Chức năng Healthcare">
-      <article class="card"><h2>Hồ sơ bệnh nhân</h2><p>Quản lý hồ sơ và phân công nhân viên. Mỗi tài khoản chỉ truy cập dữ liệu trong phạm vi quyền được cấp.</p></article>
-      <article class="card"><h2>Dự đoán với SVM</h2><p>Nhập một mẫu WDBC để so sánh bốn mô hình. Nhân viên và quản trị viên có thể thử dự đoán hàng loạt từ CSV hoặc JSON mẫu.</p></article>
-      <article class="card"><h2>Lịch sử và đánh giá</h2><p>Xem các dự đoán đã lưu theo hồ sơ, xuất lịch sử theo bộ lọc và đối chiếu kết quả thực nghiệm của từng mô hình.</p></article>
+      <article class="card"><h2>Hồ sơ và phân công</h2><p>Quản lý hồ sơ, thông tin liên hệ và phạm vi xử lý của nhân viên theo phân công.</p></article>
+      <article class="card"><h2>Dự đoán WDBC</h2><p>Dùng mẫu có sẵn hoặc nhập 30 đặc trưng, so sánh các kernel SVM và thử dự đoán hàng loạt từ CSV hoặc JSON.</p></article>
+      <article class="card"><h2>Lịch sử và đánh giá</h2><p>Tra cứu và xuất lịch sử theo bộ lọc, xem ma trận nhầm lẫn và đối chiếu các chỉ số của từng mô hình.</p></article>
     </section>
     <section class="card da2-detail">
       <h2>Dữ liệu và phương pháp</h2>
-      <p>Bộ <a href="https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic">Wisconsin Diagnostic Breast Cancer (WDBC)</a> có 569 mẫu đã gán nhãn lành tính hoặc ác tính. Mỗi mẫu có 30 đặc trưng số được tính từ ảnh số hóa tế bào, gồm các phép đo như bán kính, kết cấu và độ đối xứng của nhân tế bào.</p>
-      <p>Bốn mô hình dùng cùng pipeline chuẩn hóa <strong>StandardScaler</strong> rồi phân loại bằng <strong>SVM</strong> với kernel Linear, RBF, Polynomial hoặc Sigmoid. RBF là lựa chọn mặc định trong ứng dụng.</p>
-      <p>Dữ liệu được chia phân tầng theo tỷ lệ 80/20. Kiểm định chéo phân tầng 5 phần thực hiện trên tập huấn luyện. Mục <strong>Đánh giá mô hình</strong> hiển thị chỉ số của lần huấn luyện hiện tại và ma trận nhầm lẫn để xem mô hình sai ở lớp nào.</p>
+      <p>Bộ <a href="https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic">Wisconsin Diagnostic Breast Cancer (WDBC)</a> của UCI gồm <strong>569 mẫu</strong> có nhãn lành tính hoặc ác tính. Mỗi mẫu có <strong>30 đặc trưng số</strong> lấy từ ảnh số hóa tế bào, gồm các phép đo như bán kính, kết cấu và độ đối xứng của nhân tế bào.</p>
+      <p>Pipeline chuẩn hóa dữ liệu bằng <strong>StandardScaler</strong> rồi phân loại bằng <strong>Support Vector Machine (SVM)</strong>. Ứng dụng hỗ trợ Linear, RBF, Polynomial và Sigmoid. <strong>RBF</strong> là lựa chọn mặc định. Chuẩn hóa giúp các đặc trưng có thang đo khác nhau được đưa vào mô hình trên cùng một cơ sở.</p>
     </section>
     <section class="card da2-detail">
-      <h2>Quy trình và quyền truy cập</h2>
+      <h2>Thiết kế thực nghiệm và cách đọc kết quả</h2>
+      <p>Dữ liệu được chia phân tầng thành <strong>455 mẫu huấn luyện và 114 mẫu kiểm tra</strong>. GridSearchCV dùng kiểm định chéo phân tầng 5 phần trên tập huấn luyện để chọn tham số theo recall macro. Tập kiểm tra được giữ riêng để chấm sau cùng.</p>
+      <p>Trong <a href="https://github.com/Kazuo2810/DA2--breast-cancer-diagnosis-svm/blob/main/reports/KET_QUA.md">báo cáo thực nghiệm</a>, mô hình RBF phân loại đúng <strong>111/114 mẫu (97,37%)</strong>. Trong 42 mẫu ác tính, mô hình nhận đúng 41 và bỏ sót 1. Khi so sánh mô hình, hãy đọc cả ma trận nhầm lẫn, độ nhạy ở lớp ác tính và độ đặc hiệu ở lớp lành tính.</p>
+    </section>
+    <section class="card da2-detail">
+      <h2>Quy trình sử dụng</h2>
       <ol>
-        <li>Đăng nhập bằng Shared Auth. Healthcare áp dụng vai trò và phân công của tài khoản.</li>
-        <li>Nhân viên chọn hồ sơ được phân công, nhập 30 đặc trưng mẫu rồi chọn mô hình. Quản trị viên có thể chạy dự đoán cho các hồ sơ trong phạm vi quản trị.</li>
-        <li>Hệ thống trả nhãn phân loại và thông tin mô hình, sau đó lưu dự đoán đơn vào lịch sử của hồ sơ đã chọn.</li>
+        <li>Đăng nhập qua Shared Auth rồi mở mục <strong>Hồ sơ bệnh nhân</strong> để xem các hồ sơ trong phạm vi tài khoản.</li>
+        <li>Nhân viên hoặc quản trị viên mở <strong>Dự đoán WDBC</strong>, chọn hồ sơ mẫu, điền đặc trưng và chọn một hoặc nhiều mô hình để chạy.</li>
+        <li>Mở <strong>Lịch sử</strong> để xem dự đoán đơn đã lưu theo hồ sơ. Dùng <strong>Đánh giá mô hình</strong> để xem kết quả thực nghiệm và <strong>Dự đoán hàng loạt</strong> để thử trên tệp mẫu.</li>
       </ol>
+    </section>
+    <section class="card da2-detail">
+      <h2>Tài khoản, phân quyền và lưu trữ</h2>
+      <p>Shared Auth xác thực danh tính. Backend Healthcare kiểm tra vai trò và phân công, còn PostgreSQL lưu hồ sơ, phân công, lịch sử dự đoán và nhật ký nghiệp vụ của riêng DA2.</p>
       <dl class="da2-roles">
-        <dt>Bệnh nhân</dt><dd>Xem hồ sơ và lịch sử của mình, cập nhật thông tin liên hệ được phép.</dd>
+        <dt>Bệnh nhân</dt><dd>Xem hồ sơ và lịch sử của mình, cập nhật các trường liên hệ được phép.</dd>
         <dt>Nhân viên</dt><dd>Xem, cập nhật và thực hiện dự đoán cho hồ sơ được phân công.</dd>
-        <dt>Quản trị viên</dt><dd>Quản lý người dùng, vai trò, phân công và nhật ký trong Healthcare.</dd>
+        <dt>Quản trị viên Healthcare</dt><dd>Quản lý hồ sơ, vai trò, phân công và nhật ký trong DA2.</dd>
       </dl>
     </section>
-    <p class="warning">Ứng dụng phục vụ học tập và trình diễn. Chỉ sử dụng dữ liệu mẫu hoặc giả lập. Kết quả mô hình không dùng để chẩn đoán hay quyết định điều trị.</p>
+    <p class="warning"><strong>Phạm vi sử dụng.</strong> DA2 dành cho học tập và trình diễn với dữ liệu mẫu hoặc giả lập. Mô hình chưa được kiểm định lâm sàng. Không dùng kết quả để chẩn đoán hoặc quyết định điều trị.</p>
   </div>
 </main>
 <div id="app-screen" class="layout hidden">
