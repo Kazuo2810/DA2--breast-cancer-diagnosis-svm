@@ -207,6 +207,7 @@ body:not(.dark) #app-sidebar { background: var(--iris-surface); }
   border-radius: 8px;
   white-space: normal;
 }
+#app-sidebar .nav button[hidden] { display: none; }
 #app-sidebar .nav-icon {
   flex: 0 0 24px;
   text-align: center;
