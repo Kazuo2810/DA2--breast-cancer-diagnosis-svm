@@ -13,6 +13,15 @@
 .da2-hero .actions{display:flex;flex-wrap:wrap;gap:10px}
 .da2-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:18px}
 .da2-overview .card{margin:0}
+.da2-detail{margin-top:16px;line-height:1.65}
+.da2-detail h2{margin-top:0}
+.da2-detail a{color:inherit;text-underline-offset:3px}
+.da2-detail ol{padding-inline-start:1.3rem}
+.da2-detail li+li{margin-top:.35rem}
+.da2-roles{display:grid;grid-template-columns:max-content 1fr;gap:.35rem 1rem;margin-bottom:0}
+.da2-roles dt{font-weight:700}
+.da2-roles dd{margin:0}
+@media(max-width:520px){.da2-roles{grid-template-columns:1fr}.da2-roles dd+dt{margin-top:.45rem}}
 .da2-overview h2{margin:0;font-size:1.12rem}
 .da2-overview p{margin:.65rem 0 0;line-height:1.55}
 body.dark .da2-hero{border-color:#30454e;background:linear-gradient(125deg,#172831,#204035)}
@@ -33,20 +42,33 @@ body.dark .da2-eyebrow{color:#a5dfc3}
       <button type="submit" class="secondary">Đăng ký qua Shared Auth</button>
     </form>
   </section>
-  <section class="da2-overview" aria-label="Chức năng Healthcare">
-    <article class="card">
-      <h2>Hồ sơ bệnh nhân</h2>
-      <p class="muted">Xem và quản lý hồ sơ theo quyền của bệnh nhân, nhân viên hoặc quản trị viên.</p>
-    </article>
-    <article class="card">
-      <h2>Dự đoán với SVM</h2>
-      <p class="muted">Thử các mô hình Linear, RBF, Polynomial và Sigmoid trên dữ liệu WDBC.</p>
-    </article>
-    <article class="card">
-      <h2>Lịch sử dự đoán</h2>
-      <p class="muted">Xem lại kết quả đã lưu theo quyền truy cập của tài khoản.</p>
-    </article>
-  </section>
+  <div id="da2-intro-details">
+    <section class="da2-overview" aria-label="Chức năng Healthcare">
+      <article class="card"><h2>Hồ sơ bệnh nhân</h2><p>Quản lý hồ sơ và phân công nhân viên. Mỗi tài khoản chỉ truy cập dữ liệu trong phạm vi quyền được cấp.</p></article>
+      <article class="card"><h2>Dự đoán với SVM</h2><p>Nhập một mẫu WDBC để so sánh bốn mô hình. Nhân viên và quản trị viên có thể thử dự đoán hàng loạt từ CSV hoặc JSON mẫu.</p></article>
+      <article class="card"><h2>Lịch sử và đánh giá</h2><p>Xem các dự đoán đã lưu theo hồ sơ, xuất lịch sử theo bộ lọc và đối chiếu kết quả thực nghiệm của từng mô hình.</p></article>
+    </section>
+    <section class="card da2-detail">
+      <h2>Dữ liệu và phương pháp</h2>
+      <p>Bộ <a href="https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic">Wisconsin Diagnostic Breast Cancer (WDBC)</a> có 569 mẫu đã gán nhãn lành tính hoặc ác tính. Mỗi mẫu có 30 đặc trưng số được tính từ ảnh số hóa tế bào, gồm các phép đo như bán kính, kết cấu và độ đối xứng của nhân tế bào.</p>
+      <p>Bốn mô hình dùng cùng pipeline chuẩn hóa <strong>StandardScaler</strong> rồi phân loại bằng <strong>SVM</strong> với kernel Linear, RBF, Polynomial hoặc Sigmoid. RBF là lựa chọn mặc định trong ứng dụng.</p>
+      <p>Dữ liệu được chia phân tầng theo tỷ lệ 80/20. Kiểm định chéo phân tầng 5 phần thực hiện trên tập huấn luyện. Mục <strong>Đánh giá mô hình</strong> hiển thị chỉ số của lần huấn luyện hiện tại và ma trận nhầm lẫn để xem mô hình sai ở lớp nào.</p>
+    </section>
+    <section class="card da2-detail">
+      <h2>Quy trình và quyền truy cập</h2>
+      <ol>
+        <li>Đăng nhập bằng Shared Auth. Healthcare áp dụng vai trò và phân công của tài khoản.</li>
+        <li>Nhân viên chọn hồ sơ được phân công, nhập 30 đặc trưng mẫu rồi chọn mô hình. Quản trị viên có thể chạy dự đoán cho các hồ sơ trong phạm vi quản trị.</li>
+        <li>Hệ thống trả nhãn phân loại và thông tin mô hình, sau đó lưu dự đoán đơn vào lịch sử của hồ sơ đã chọn.</li>
+      </ol>
+      <dl class="da2-roles">
+        <dt>Bệnh nhân</dt><dd>Xem hồ sơ và lịch sử của mình, cập nhật thông tin liên hệ được phép.</dd>
+        <dt>Nhân viên</dt><dd>Xem, cập nhật và thực hiện dự đoán cho hồ sơ được phân công.</dd>
+        <dt>Quản trị viên</dt><dd>Quản lý người dùng, vai trò, phân công và nhật ký trong Healthcare.</dd>
+      </dl>
+    </section>
+    <p class="warning">Ứng dụng phục vụ học tập và trình diễn. Chỉ sử dụng dữ liệu mẫu hoặc giả lập. Kết quả mô hình không dùng để chẩn đoán hay quyết định điều trị.</p>
+  </div>
 </main>
 <div id="app-screen" class="layout hidden">
 <aside id="app-sidebar">
@@ -60,10 +82,15 @@ body.dark .da2-eyebrow{color:#a5dfc3}
     <button data-page="assignments" id="nav-assignments" type="button" class="hidden" aria-label="Phân công" title="Phân công"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">Phân công</span></button>
     <button data-page="staff" id="nav-staff" aria-label="Nhân viên" title="Nhân viên"><span class="nav-icon" aria-hidden="true">♧</span><span class="nav-label">Nhân viên</span></button>
     <button type="button" id="nav-admin" hidden aria-label="Quản trị" title="Quản trị"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">Quản trị</span></button>
+    <button data-page="about" aria-label="Giới thiệu" title="Giới thiệu"><span class="nav-icon" aria-hidden="true">ⓘ</span><span class="nav-label">Giới thiệu</span></button>
     <button data-page="profile" aria-label="Tài khoản của tôi" title="Tài khoản của tôi"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-label">Tài khoản của tôi</span></button>
   </nav>
 </aside>
 <main class="main">
+<section id="page-about" class="hidden" aria-labelledby="about-title">
+  <div class="page-title"><h1 id="about-title" tabindex="-1">Giới thiệu Healthcare</h1></div>
+  <div id="app-about-details"></div>
+</section>
 <section id="page-dashboard"><div class="page-title"><div><h1>Tổng quan</h1><div class="muted">Tình hình hoạt động trong phạm vi tài khoản của bạn.</div></div><span id="role-badge" class="badge"></span></div><div class="warning">Ứng dụng chỉ phục vụ học tập và trình diễn. Kết quả WDBC không phải chẩn đoán y tế, không thay thế bác sĩ hoặc xét nghiệm đã được thẩm định. Chỉ dùng dữ liệu giả lập và dữ liệu mẫu.</div><div class="grid"><div class="stat">Bệnh nhân<strong id="stat-patients">—</strong></div><div class="stat">Nhân viên<strong id="stat-staff">—</strong></div><div class="stat">Lượt dự đoán<strong id="stat-predictions">—</strong></div><div class="stat">Tài khoản<strong id="stat-users">—</strong></div></div><div class="card"><h2>Quy trình hệ thống</h2><p class="muted">Shared Auth xác thực tài khoản → Healthcare kiểm tra vai trò và phân công → nhân viên nhập 30 đặc trưng WDBC → mô hình SVM RBF trả kết quả → lịch sử được lưu theo hồ sơ bệnh nhân.</p></div></section>
 <section id="page-patients" class="hidden"><div class="page-title"><div><h1>Hồ sơ bệnh nhân</h1><div class="muted">Danh sách hồ sơ theo quyền truy cập.</div></div><button id="add-patient" class="hidden">+ Thêm bệnh nhân</button></div><div class="card"><div class="inline"><input id="patient-search" placeholder="Tìm theo mã bệnh nhân hoặc họ tên"><button class="secondary" id="reload-patients">Làm mới</button></div><div class="table-wrap"><table><thead><tr><th>Mã bệnh nhân</th><th>Họ tên</th><th>Ngày sinh</th><th>Điện thoại</th><th>Thao tác</th></tr></thead><tbody id="patient-rows"></tbody></table></div><div id="patient-empty" class="empty hidden">Chưa có hồ sơ trong phạm vi tài khoản.</div></div><div id="patient-detail" class="card hidden"><div class="page-title"><div><h2 id="patient-title">Hồ sơ bệnh nhân</h2><span id="patient-code" class="badge"></span></div><button class="secondary" id="close-patient">Đóng</button></div><form id="patient-form"><div class="form-grid"><div><label>Họ và tên</label><input id="p-full-name" maxlength="150" required></div><div><label>Ngày sinh</label><input id="p-birth-date" type="date"></div><div><label>Giới tính</label><select id="p-gender"><option value="">Chưa cung cấp</option><option>Nam</option><option>Nữ</option><option>Khác</option><option>Không muốn cung cấp</option></select></div><div><label>Điện thoại</label><input id="p-phone" maxlength="30"></div><div><label>Email</label><input id="p-email" type="email" maxlength="150"></div><div><label>Địa chỉ</label><input id="p-address" maxlength="500"></div></div><div id="p-notes-wrap"><label>Ghi chú nội bộ</label><textarea id="p-notes" maxlength="2000"></textarea></div><div class="actions"><button id="save-patient">Lưu hồ sơ</button></div></form><div class="actions"><button class="secondary" id="go-predict">Dự đoán cho bệnh nhân này</button><button class="secondary" id="view-patient-history">Xem lịch sử</button></div></div></section>
 <section id="page-predict" class="hidden"><div class="page-title"><div><h1>Dự đoán WDBC</h1><div class="muted">4 biến thể SVM · 30 đặc trưng · StandardScaler + SVC.</div></div><span id="model-version" class="badge"></span></div><div class="warning">Chỉ nhân viên y tế được phân công hoặc Admin mới có thể tạo dự đoán cho hồ sơ. Đây là mô hình học tập, không dùng để đưa ra quyết định chăm sóc hoặc điều trị.</div><div class="card"><div class="model-toolbar"><div class="model-choice-wrap"><label>Chọn mô hình SVM (có thể chọn nhiều)</label><div id="prediction-model-options" class="model-choice-grid"></div></div><div class="muted" id="prediction-model-note">Chọn một hoặc nhiều mô hình. Mỗi mô hình sẽ được chạy riêng và lưu vào lịch sử.</div></div><label>Chọn hồ sơ bệnh nhân</label><select id="prediction-patient"><option value="">-- Chọn bệnh nhân --</option></select><div class="actions"><button class="secondary" id="example-malignant">Ví dụ 1 · Ác tính</button><button class="secondary" id="example-benign">Ví dụ 2 · Lành tính</button><button class="secondary" id="random-features">Ngẫu nhiên chỉ số</button><button class="secondary" id="fill-sample">Điền mẫu mặc định</button><button class="secondary" id="clear-features">Xóa dữ liệu</button><button class="secondary" id="download-sample">Tải JSON mẫu</button><input type="file" id="import-json" accept=".json,application/json" style="max-width:240px"></div><p class="muted">Hai ví dụ và nút ngẫu nhiên sử dụng các dòng dữ liệu có sẵn trong bộ WDBC để thực hành; không phải hồ sơ bệnh nhân thật.</p><form id="predict-form"><div id="feature-fields" class="features"></div><div class="actions"><button id="predict-submit">Dự đoán và lưu lịch sử</button></div></form></div><div id="prediction-result" class="card hidden"><h2>Kết quả so sánh các mô hình</h2><p class="muted" id="prediction-warning"></p><div class="table-wrap"><table><thead><tr><th>Mô hình</th><th>Kết quả</th><th>Xác suất ác tính</th><th>Xác suất lành tính</th><th>Phiên bản</th></tr></thead><tbody id="prediction-result-rows"></tbody></table></div><button class="secondary" id="download-current-result">Tải kết quả JSON</button></div></section>
@@ -97,5 +124,5 @@ body.dark .da2-eyebrow{color:#a5dfc3}
 <section id="page-profile" class="hidden"><div class="page-title"><div><h1>Tài khoản của tôi</h1><div class="muted">Danh tính đăng nhập được quản lý bởi Iris Auth Service.</div></div></div><div class="card"><div class="grid two"><div><label>Tên đăng nhập</label><div id="my-username" class="pill"></div></div><div><label>Vai trò Healthcare</label><div id="my-role" class="pill"></div></div><div><label>Họ tên hiển thị</label><div id="my-name" class="pill"></div></div><div><label>Mã người dùng IdP</label><div id="my-id" class="pill"></div></div></div></div></section>
 </main></div><footer>Trần Duy Phúc – 24CKDL · Dự án 2 · Chỉ phục vụ học tập</footer>
 <script src="/static/js/assignments.js?v=1" defer></script>
-<script src="/static/js/app.js?v=assignments-2" defer></script><script defer src="/static/js/session-watch.js?v=1" data-session-url="/api/me" data-sso-probe></script>
+<script src="/static/js/app.js?v=about-1" defer></script><script defer src="/static/js/session-watch.js?v=1" data-session-url="/api/me" data-sso-probe></script>
 </body></html>
