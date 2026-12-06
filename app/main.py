@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 import json
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from .database import init_db
 from .security import current_user, require_admin
@@ -67,7 +67,21 @@ def admin_page(request: Request):
             return RedirectResponse("/login", status_code=303, headers=headers)
         raise
     if not user["idp_is_admin"]:
-        require_admin(user)
+        try:
+            require_admin(user)
+        except HTTPException as exc:
+            if exc.status_code != 403 or "text/html" not in request.headers.get("accept", ""):
+                raise
+            return HTMLResponse(
+                '<!doctype html><html lang="vi"><meta charset="utf-8">'
+                '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                '<title>Quyền truy cập · Healthcare</title><main>'
+                '<h1>Bạn chưa có quyền quản trị Healthcare</h1>'
+                '<p>Trang này yêu cầu vai trò Admin trong dự án Healthcare.</p>'
+                '<p><a href="/">Về trang chính</a></p></main></html>',
+                status_code=403,
+                headers=headers,
+            )
     return FileResponse(ROOT / "web/admin.html", headers=headers)
 
 

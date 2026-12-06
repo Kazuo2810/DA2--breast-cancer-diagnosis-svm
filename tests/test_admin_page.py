@@ -18,6 +18,11 @@ def test_standalone_admin_page_preserves_healthcare_roles(monkeypatch):
     assert client.get("/admin", follow_redirects=False).headers["location"] == "/login"
     client.cookies.set("test-role", "staff")
     assert client.get("/admin").status_code == 403
+    denied = client.get("/admin", headers={"Accept": "text/html"})
+    assert denied.status_code == 403
+    assert "text/html" in denied.headers["content-type"]
+    assert "Về trang chính" in denied.text
+    assert "no-store" in denied.headers["cache-control"]
     for role in ("bootstrap", "admin"):
         client.cookies.set("test-role", role)
         response = client.get("/admin")
