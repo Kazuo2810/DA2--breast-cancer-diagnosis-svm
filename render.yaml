@@ -3,10 +3,12 @@ services:
     name: healthcare-wdbc-app
     runtime: python
     plan: free
+    branch: main
+    rootDir: .
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeployTrigger: checksPass
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.10
@@ -27,4 +29,84 @@ services:
       - key: JWT_SECRET
         sync: false
       - key: OAUTH_CLIENT_SECRET
+        sync: false
+      - key: WDBC_MODEL_API_URL_SVM_LINEAR
+        value: https://da2-wdbc-linear-api.onrender.com
+      - key: WDBC_MODEL_API_TOKEN_SVM_LINEAR
+        sync: false
+      - key: WDBC_MODEL_API_URL_SVM_RBF
+        value: https://da2-wdbc-rbf-api.onrender.com
+      - key: WDBC_MODEL_API_TOKEN_SVM_RBF
+        sync: false
+      - key: WDBC_MODEL_API_URL_SVM_POLY
+        value: https://da2-wdbc-poly-api.onrender.com
+      - key: WDBC_MODEL_API_TOKEN_SVM_POLY
+        sync: false
+      - key: WDBC_MODEL_API_URL_SVM_SIGMOID
+        value: https://da2-wdbc-sigmoid-api.onrender.com
+      - key: WDBC_MODEL_API_TOKEN_SVM_SIGMOID
+        sync: false
+
+  - type: web
+    name: da2-wdbc-linear-api
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: .
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.model_api_single:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: MODEL_KEY
+        value: SVM_LINEAR
+      - key: MODEL_API_TOKEN
+        sync: false
+
+  - type: web
+    name: da2-wdbc-rbf-api
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: .
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.model_api_single:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: MODEL_KEY
+        value: SVM_RBF
+      - key: MODEL_API_TOKEN
+        sync: false
+
+  - type: web
+    name: da2-wdbc-poly-api
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: .
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.model_api_single:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: MODEL_KEY
+        value: SVM_POLY
+      - key: MODEL_API_TOKEN
+        sync: false
+
+  - type: web
+    name: da2-wdbc-sigmoid-api
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: .
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.model_api_single:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: MODEL_KEY
+        value: SVM_SIGMOID
+      - key: MODEL_API_TOKEN
         sync: false
