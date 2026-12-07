@@ -1,4 +1,4 @@
-# Dự án 2 – Healthcare & WDBC (tích hợp Iris Auth)
+# Dự án 2 – Healthcare & WDBC (tích hợp Shared Auth)
 
 **Sinh viên:** Trần Duy Phúc – 24CKDL  
 **Học phần:** Học máy nâng cao  
