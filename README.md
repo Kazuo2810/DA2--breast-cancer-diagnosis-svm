@@ -17,11 +17,11 @@ Tài khoản/mật khẩu được xác thực bởi `iris-auth-service`. Health
 
 ## 2. Kiến trúc triển khai
 
-- `iris-auth-service`: IdP dùng chung, cấp JWT.
-- `iris-prediction-app`: Dự án 1, giữ nguyên.
-- `healthcare-wdbc-app`: Web Service mới cho Dự án 2.
-- PostgreSQL hiện có: dùng chung instance nhưng Healthcare tạo schema riêng `healthcare`.
-- Dữ liệu Iris và bảng IdP hiện tại nằm trong schema `public`; ứng dụng Healthcare không tạo hoặc sửa các bảng đó.
+- Healthcare Web: `healthcare-wdbc-app`, chạy FastAPI từ `app.main:app`.
+- Bốn Model API độc lập: Linear, RBF, Polynomial và Sigmoid; mỗi service nạp đúng một artifact qua `MODEL_KEY`.
+- Web gọi đúng Model API theo kernel bằng `WDBC_MODEL_API_URL_{MODEL_KEY}` và `WDBC_MODEL_API_TOKEN_{MODEL_KEY}`; không dùng Model API cũ làm fallback production.
+- Shared Auth: `https://shared-auth-1cvp.onrender.com`; Healthcare dùng OAuth client riêng `healthcare-web`.
+- PostgreSQL: dữ liệu DA2 nằm trong schema `healthcare`; tài khoản xác thực và OAuth client vẫn thuộc IdP. Việc dùng chung một PostgreSQL instance không đồng nghĩa dùng chung schema hoặc quyền truy cập.
 
 ## 3. Cấu trúc thư mục
 
@@ -83,33 +83,13 @@ DA2_Healthcare/
 
 Bệnh nhân tự đăng ký có hồ sơ cá nhân riêng. Admin/Staff cũng có thể tạo hồ sơ bệnh nhân chưa gắn tài khoản; Admin có endpoint liên kết tài khoản bệnh nhân sau.
 
-## 6. Cấu hình IdP cần thực hiện
+## 6. Cấu hình môi trường
 
-Tạo OAuth client mới trong bảng `public.oauth_clients` (hoặc cấu hình tương đương qua `OAUTH_CLIENTS_JSON` của IdP). Có thể chạy `python scripts/create_oauth_client.py` ở máy local để sinh secret ngẫu nhiên và câu SQL; không commit hoặc chia sẻ output của lệnh này:
+Cấu hình OAuth client `healthcare-web` trong Shared Auth với scope `healthcare:access`. Không dùng lại client secret của ứng dụng Iris. Các giá trị nhạy cảm chỉ đặt trong Render Environment, không commit vào GitHub.
 
-- `client_id`: `healthcare-web`
-- `client_name`: `Healthcare WDBC App`
-- `scopes`: `["healthcare:access"]`
-- `active`: `true`
-- `client_secret_hash`: SHA-256 của một client secret ngẫu nhiên tối thiểu 24 ký tự.
+Healthcare Web cần: `DATABASE_URL`, `DB_SCHEMA=healthcare`, `AUTH_SERVICE_URL=https://shared-auth-1cvp.onrender.com`, `IDP_ISSUER`, `JWT_SECRET`, `OAUTH_CLIENT_ID=healthcare-web`, `OAUTH_CLIENT_SECRET`, `OAUTH_REQUIRED_SCOPE=healthcare:access`, `COOKIE_SECURE=1`.
 
-Không dùng lại client secret của Iris. Client secret chỉ đặt ở biến môi trường backend `OAUTH_CLIENT_SECRET`, tuyệt đối không đưa vào JavaScript hoặc GitHub.
-
-Healthcare cần các biến môi trường:
-
-```text
-DATABASE_URL=<cùng connection string PostgreSQL Render hiện tại>
-DB_SCHEMA=healthcare
-AUTH_SERVICE_URL=https://iris-auth-service.onrender.com
-IDP_ISSUER=https://iris-auth-service.onrender.com
-JWT_SECRET=<cùng giá trị JWT_SECRET của IdP>
-OAUTH_CLIENT_ID=healthcare-web
-OAUTH_CLIENT_SECRET=<secret riêng của Healthcare>
-OAUTH_REQUIRED_SCOPE=healthcare:access
-COOKIE_SECURE=1
-```
-
-**Không commit `.env`, JWT secret, client secret hoặc connection string vào GitHub.**
+Mỗi Model API cần `MODEL_KEY` tương ứng (`SVM_LINEAR`, `SVM_RBF`, `SVM_POLY`, `SVM_SIGMOID`) và `MODEL_API_TOKEN` riêng. Healthcare Web cần cặp URL/token cho từng kernel: `WDBC_MODEL_API_URL_SVM_LINEAR`, `WDBC_MODEL_API_TOKEN_SVM_LINEAR`, tương tự cho RBF, POLY và SIGMOID.
 
 ## 7. Chạy local
 
@@ -154,14 +134,15 @@ Bộ test bao gồm health/model, tạo tài khoản qua mock IdP, bootstrap Adm
 
 ## 11. Triển khai Render
 
-Dự án 2 được deploy thành Web Service riêng từ repository GitHub, branch `organize-da1`, root directory `DA2/DA2_Healthcare`. Không đổi branch hoặc rootDir của hai dịch vụ Iris hiện tại.
+Repository dùng branch `main`, root directory để trống. Blueprint ở `render.yaml` mô tả 5 Web Services: Healthcare Web và bốn Model API độc lập.
 
-- Build: `pip install -r requirements.txt && python scripts/train.py` (huấn luyện và tạo đủ 4 artifact SVM trước khi khởi chạy).
-- Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Health check: `/health`
-- Blueprint: chọn file `DA2/DA2_Healthcare/render.yaml`.
+- Healthcare Web: build `pip install -r requirements.txt`; start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`; health `/health`.
+- Mỗi Model API: build `pip install -r requirements.txt`; start `uvicorn app.model_api_single:app --host 0.0.0.0 --port $PORT`; health `/health`.
+- Model API đặt `MODEL_KEY` và `MODEL_API_TOKEN` riêng cho từng service.
+- Không huấn luyện lại trong lệnh start. Artifact được quản lý trong repository; kiểm tra đủ artifact trước khi deploy.
+- Các biến kết nối DB, JWT và OAuth phải nhập trong Render Environment; không lưu secret trong Blueprint.
 
-Render database đang dùng chung trong tài khoản hiện có là gói Free và bảng điều khiển hiển thị ngày hết hạn **02/12/2026**. Cần kiểm tra gia hạn/nâng cấp hoặc sao lưu và chuyển dữ liệu trước ngày này; không nên coi dữ liệu trên DB Free là lưu trữ lâu dài.
+Lưu ý: `render.yaml` là cấu hình Blueprint trong GitHub. Các service hiện có được tạo trực tiếp trên Render; chỉ sửa file này không tự thay đổi cấu hình service trực tiếp nếu chưa liên kết/đồng bộ Blueprint. Trước khi áp dụng Blueprint cần kiểm tra kế hoạch để tránh tạo service trùng.
 
 ## 12. Phạm vi và giới hạn
 
@@ -172,14 +153,6 @@ Render database đang dùng chung trong tài khoản hiện có là gói Free v�
 - Tài khoản SQLite cũ không được tự động chuyển mật khẩu sang IdP; người dùng cần đăng ký lại hoặc được cấp lại tài khoản. Hồ sơ cũ chỉ nên migrate sau khi xác minh dữ liệu và quyền sở hữu.
 - Cần cấu hình OAuth client và các biến môi trường trên Render trước khi kiểm thử đăng nhập trực tuyến.
 
-## Triển khai API mô hình riêng
+## Model API độc lập
 
-Chạy `uvicorn app.model_api:app --host 0.0.0.0 --port 8001` để phục vụ
-`/health`, `/predict` và `/predict/batch`. Sau khi service sẵn sàng,
-đặt `WDBC_MODEL_API_URL` tại web Healthcare. Web chuyển 30 đặc trưng và
-mã kernel sang API, đồng thời kiểm tra quyền hồ sơ và lưu lịch sử bằng
-phiên bản mô hình do API trả về. Khi chưa đặt URL, web xử lý cục bộ.
-
-Để huấn luyện lại riêng RBF từ bộ artifact đầy đủ có sẵn, chạy
-`python scripts/train.py --model SVM_RBF`. Bỏ tùy chọn để tạo lại cả
-bốn mô hình. Dùng cùng phiên bản scikit-learn khi huấn luyện và triển khai.
+Bốn service Model API dùng chung entrypoint `app.model_api_single:app`, nhưng mỗi service chỉ nạp một kernel thông qua `MODEL_KEY`. Endpoint `/health` cung cấp trạng thái nạp model và phiên bản; `/predict` và `/predict/batch` yêu cầu header `X-Model-API-Key`. Healthcare Web chịu trách nhiệm xác thực người dùng, kiểm tra quyền hồ sơ và lưu lịch sử; Model API chỉ xử lý dữ liệu đặc trưng WDBC.
