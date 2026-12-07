@@ -4,7 +4,6 @@ services:
     runtime: python
     plan: free
     branch: main
-    rootDir: .
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
@@ -17,7 +16,7 @@ services:
       - key: AUTH_SERVICE_URL
         value: https://shared-auth-1cvp.onrender.com
       - key: IDP_ISSUER
-        sync: false
+        value: https://shared-auth-1cvp.onrender.com
       - key: OAUTH_CLIENT_ID
         value: healthcare-web
       - key: OAUTH_REQUIRED_SCOPE
