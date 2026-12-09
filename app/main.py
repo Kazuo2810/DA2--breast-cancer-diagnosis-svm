@@ -1,6 +1,8 @@
 """Healthcare/WDBC app: Shared IdP, isolated healthcare schema, role-based patient access."""
 from contextlib import asynccontextmanager
 import json
+
+import httpx
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
@@ -16,7 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 async def lifespan(app: FastAPI):
     init_db()
     load_models(app.state)
-    yield
+    with httpx.Client(timeout=70) as client:
+        app.state.model_client = client
+        yield
 
 app = FastAPI(
     title="Healthcare – Hồ sơ bệnh nhân & 4 mô hình SVM WDBC",

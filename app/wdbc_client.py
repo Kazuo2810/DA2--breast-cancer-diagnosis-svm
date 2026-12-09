@@ -10,9 +10,24 @@ from .wdbc import run_prediction
 MODEL_KEYS = {"SVM_LINEAR", "SVM_RBF", "SVM_POLY", "SVM_SIGMOID"}
 
 
+def model_client():
+    from .main import app
+    return app.state.model_client
+
+
 def request_model(path, payload):
-    model_key = payload.get("model_key")
-    if path != "/predict" or model_key not in MODEL_KEYS:
+    if path == "/predict":
+        model_key = payload.get("model_key")
+    elif path == "/predict/batch":
+        rows = payload.get("rows")
+        if not isinstance(rows, list) or not rows or any(not isinstance(row, dict) for row in rows):
+            raise HTTPException(422, "Lô dự đoán không hợp lệ.")
+        model_key = rows[0].get("model_key")
+        if any(row.get("model_key") != model_key for row in rows):
+            raise HTTPException(422, "Các dòng trong một lô phải dùng cùng mô hình.")
+    else:
+        raise HTTPException(422, "Endpoint mô hình không hợp lệ.")
+    if not isinstance(model_key, str) or model_key not in MODEL_KEYS:
         raise HTTPException(422, "Mô hình hoặc endpoint không hợp lệ.")
 
     # Chỉ gọi Model API độc lập tương ứng; không dùng API đơn cũ làm dự phòng.
@@ -27,8 +42,8 @@ def request_model(path, payload):
         raise HTTPException(503, "Healthcare chưa cấu hình xác thực với Model API WDBC.")
 
     try:
-        response = httpx.post(url + path, json=payload, timeout=70,
-                              headers={"X-Model-API-Key": token})
+        response = model_client().post(url + path, json=payload,
+                                       headers={"X-Model-API-Key": token})
     except httpx.TimeoutException as exc:
         raise HTTPException(504, "API mô hình WDBC phản hồi quá thời gian.") from exc
     except httpx.RequestError as exc:
