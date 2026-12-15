@@ -61,6 +61,11 @@ def sample():
 def website():
     return FileResponse(ROOT / "web/index.html", headers={"Cache-Control": "no-cache"})
 
+@app.get("/guest", include_in_schema=False)
+def guest_page():
+    return FileResponse(ROOT / "web/guest.html")
+
+
 @app.get("/admin", include_in_schema=False)
 def admin_page(request: Request):
     headers = {"Cache-Control": "private, no-store"}
