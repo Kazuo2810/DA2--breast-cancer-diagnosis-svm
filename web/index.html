@@ -39,7 +39,7 @@ body.dark .da2-eyebrow{color:#a5dfc3}
     <p class="da2-lead">Khám phá cách mô hình SVM phân loại mẫu lành tính và ác tính trên bộ dữ liệu WDBC, kết hợp với quy trình quản lý hồ sơ bệnh nhân trong một ứng dụng học tập.</p>
     <form action="/oauth/login" method="get" class="actions">
       <button type="submit">Đăng nhập</button>
-      <button type="submit" class="secondary">Đăng ký qua Shared Auth</button>
+      <button type="submit" class="secondary">Đăng ký qua Shared Auth</button><button type="button" onclick="location.assign('/?guest=1')">Truy cập khách</button>
     </form>
   </section>
   <div id="da2-intro-details">
@@ -136,5 +136,13 @@ body.dark .da2-eyebrow{color:#a5dfc3}
 <section id="page-profile" class="hidden"><div class="page-title"><div><h1>Tài khoản của tôi</h1><div class="muted">Danh tính đăng nhập được quản lý bởi Iris Auth Service.</div></div></div><div class="card"><div class="grid two"><div><label>Tên đăng nhập</label><div id="my-username" class="pill"></div></div><div><label>Vai trò Healthcare</label><div id="my-role" class="pill"></div></div><div><label>Họ tên hiển thị</label><div id="my-name" class="pill"></div></div><div><label>Mã người dùng IdP</label><div id="my-id" class="pill"></div></div></div></div></section>
 </main></div><footer>Trần Duy Phúc – 24CKDL · Dự án 2 · Chỉ phục vụ học tập</footer>
 <script src="/static/js/assignments.js?v=1" defer></script>
-<script src="/static/js/app.js?v=about-default" defer></script><script defer src="/static/js/session-watch.js?v=1" data-session-url="/api/me" data-sso-probe></script>
+<script src="/static/js/app.js?v=guest-v1" defer></script><script>
+if (new URLSearchParams(location.search).get("guest") !== "1") {
+ const watch = document.createElement("script");
+ watch.src = "/static/js/session-watch.js?v=1";
+ watch.setAttribute("data-session-url", "/api/me");
+ watch.setAttribute("data-sso-probe", "");
+ document.head.append(watch);
+}
+</script>
 </body></html>
